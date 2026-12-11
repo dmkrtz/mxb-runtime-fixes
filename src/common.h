@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-#define MXB_FIXES_VERSION "1.0.2"
+#define MXB_FIXES_VERSION "1.0.3"
 
 void logf(const char* fmt, ...);
 
@@ -129,7 +129,7 @@ struct Counters {
     long long ldBlocks = 0;                 // whole blocks through libdeflate
     long long arcHits = 0, arcReads = 0;    // archive members from RAM / read by the game's loader
     double arcMB = 0;                       // MB served from RAM
-    double rc4MB = 0;
+    double arcReadMB = 0;
     long long iniValues = 0;                // INI values answered from the cache
     double mipSec = 0;                      // time in the three mip functions
     long long checksums = 0;
@@ -145,7 +145,7 @@ void count(Counters&);
 }
 namespace checksum { void install(fx::Module&); void stats(char*, size_t); void count(Counters&); }
 namespace zlibfix { void install(fx::Module&); void stats(char*, size_t); void toggled(bool on); void count(Counters&); }
-namespace rc4 { void install(fx::Module&); void stats(char*, size_t); void count(Counters&); }
+namespace arcread { void install(fx::Module&); void stats(char*, size_t); void count(Counters&); }
 namespace archive_cache { void install(fx::Module&); void stats(char*, size_t); void toggled(bool on); void count(Counters&); }
 namespace mipfast { void install(fx::Module&); void stats(char*, size_t); void count(Counters&); }
 namespace splash { void install(fx::Module&); void toggled(bool on); }

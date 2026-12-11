@@ -3,7 +3,7 @@
 // The game loads on the thread that draws: while a track, a bike or a menu loads, no new frame
 // comes. Every gap of 1 s or more between two frames gets one line here: how long, whether the
 // game was in front, the event the game announced meanwhile (track, bike), and what the fixes did
-// in that time (MB inflated and how fast, archive members served from RAM, RC4, mip levels, INI
+// in that time (MB inflated and how fast, archive members served from RAM, archive reads, mip levels, INI
 // values, checksums).
 //
 // A track load is usually several such gaps: the game draws its loading screen in between. Gaps
@@ -45,7 +45,7 @@ Counters collect() {
     Counters c;
     zlibfix::count(c);
     archive_cache::count(c);
-    rc4::count(c);
+    arcread::count(c);
     ini::count(c);
     mipfast::count(c);
     checksum::count(c);
@@ -59,13 +59,13 @@ Counters minus(const Counters& z, const Counters& a) {
     d.arcHits = z.arcHits - a.arcHits;
     d.arcReads = z.arcReads - a.arcReads;
     d.arcMB = z.arcMB - a.arcMB;
-    d.rc4MB = z.rc4MB - a.rc4MB;
+    d.arcReadMB = z.arcReadMB - a.arcReadMB;
     d.iniValues = z.iniValues - a.iniValues;
     d.mipSec = z.mipSec - a.mipSec;
     d.checksums = z.checksums - a.checksums;
     return d;
 }
-bool worked(const Counters& d) { return d.inflateMB > 0.01 || d.arcHits > 0 || d.arcReads > 0 || d.rc4MB > 0.01 || d.mipSec > 0.001; }
+bool worked(const Counters& d) { return d.inflateMB > 0.01 || d.arcHits > 0 || d.arcReads > 0 || d.arcReadMB > 0.01 || d.mipSec > 0.001; }
 // what the fixes did, as " | ..." parts
 std::string details(const Counters& d) {
     std::string line;
@@ -79,7 +79,7 @@ std::string details(const Counters& d) {
         snprintf(b, sizeof b, "  | archive: %lld from RAM (%.0f MB), %lld read", d.arcHits, d.arcMB, d.arcReads);
         line += b;
     }
-    if (d.rc4MB > 0.01) { snprintf(b, sizeof b, "  | rc4 %.1f MB", d.rc4MB); line += b; }
+    if (d.arcReadMB > 0.01) { snprintf(b, sizeof b, "  | archive read %.1f MB", d.arcReadMB); line += b; }
     if (d.mipSec > 0.001) { snprintf(b, sizeof b, "  | mip levels %.2f s", d.mipSec); line += b; }
     if (d.iniValues) { snprintf(b, sizeof b, "  | %lld ini values from the cache", d.iniValues); line += b; }
     if (d.checksums) { snprintf(b, sizeof b, "  | %lld checksums", d.checksums); line += b; }
