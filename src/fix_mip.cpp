@@ -6,7 +6,7 @@
 //                 reaches a threshold - for alpha-tested textures (grass, trees, fences) up to
 //                 9 times per level, to keep their coverage in the smaller levels
 //   exe+0x2575B0  alpha * scale (rounded, at most 255) into a second buffer
-// All three work pixel by pixel: here the pixels are split over the cores (all but two, which stay
+// All three work pixel by pixel: here the pixels are split over the cores (cores - 2 workers plus the calling thread: all but one;
 // free for the game and the system). The rounding is the game's (floor(x + 0.5)), so the numbers
 // are the game's. The first calls of each are compared with the game's own; a difference switches
 // the module off.

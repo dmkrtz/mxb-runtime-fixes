@@ -97,8 +97,20 @@ std::string stamp() {
     snprintf(b, sizeof b, "%02d:%02d:%02d.%03d", t.wHour, t.wMinute, t.wSecond, t.wMilliseconds);
     return b;
 }
+// once per game start: a log grown above 1 MB keeps its newest half (whole lines)
+void trim() {
+    FILE* f = fopen(g_path.c_str(), "rb"); if (!f) return;
+    _fseeki64(f, 0, SEEK_END); const long long n = _ftelli64(f);
+    if (n <= (1 << 20)) { fclose(f); return; }
+    std::string keep((size_t)(512 * 1024), '\0');
+    _fseeki64(f, n - (long long)keep.size(), SEEK_SET);
+    keep.resize(fread(&keep[0], 1, keep.size(), f)); fclose(f);
+    const size_t nl = keep.find('\n');
+    if (nl != std::string::npos) keep.erase(0, nl + 1);
+    if (FILE* o = fopen(g_path.c_str(), "wb")) { fwrite(keep.data(), 1, keep.size(), o); fclose(o); }
+}
 void write(const std::string& line) {   // (g_mx held)
-    if (g_path.empty()) g_path = fx::dataDir() + "\\loads.log";
+    if (g_path.empty()) { g_path = fx::dataDir() + "\\loads.log"; trim(); }
     if (FILE* f = fopen(g_path.c_str(), "ab")) {
         const std::string l = stamp() + "  " + line + "\r\n";
         fwrite(l.data(), 1, l.size(), f);

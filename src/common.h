@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-#define MXB_FIXES_VERSION "1.0.1"
+#define MXB_FIXES_VERSION "1.0.2"
 
 void logf(const char* fmt, ...);
 

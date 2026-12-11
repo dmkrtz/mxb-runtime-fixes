@@ -31,7 +31,7 @@ The patterns were made from the game's build **beta21g** (Steam and standalone) 
 | **libdeflate / zlib** (`zlib`) | The game's zlib 1.2.11 is built without optimisation. | Whole raw deflate blocks (inside track and model files) through libdeflate; crc32 optimised. Up to beta21f also inflate / inflate_fast optimised - since beta21g the game has zlib's assembly inflate_fast, which is left alone. |
 | **Fast archive reading** (`rc4`) | Protected mod archives are read writing two counters back to memory after every byte. | The same routine with the counters in registers - in memory only, never to disk. |
 | **Archive RAM cache** (`archive_cache`) | A member of a `.pkz` archive is read, decrypted and inflated anew every time it is needed (rider, helmet and tyre models of 25-45 MB again and again). | The bytes the game's loader produced are kept in RAM (768 MB in all, 64 MB per member) for the next read, while the archive file is unchanged. |
-| **Mip levels on all cores** (`mip_threads`) | The smaller versions of every texture are computed pixel by pixel on the one main thread. | The same three pixel loops split over all CPU cores but two. |
+| **Mip levels on all cores** (`mip_threads`) | The smaller versions of every texture are computed pixel by pixel on the one main thread. | The same three pixel loops split over all CPU cores but one. |
 | **No splash minimum time** (`splash`) | The start-up splash stays at least 3 seconds. | The minimum is set to 0. |
 | **Stall profiler** (`stall_profiler`, off) | - | Diagnostics: every hang of 150 ms or more of the main thread goes to `stalls.log`. |
 | **Crash fixes** (`crash_gate_vertex`, `crash_trainer_*`) | Three known crashes (a render batch above 4 GB, a damaged ghost lap file, leaving a server join). | The faulty instructions corrected in memory - the fixes of mxbfix, found by pattern. Written at the game's start. |
@@ -42,7 +42,8 @@ The patterns were made from the game's build **beta21g** (Steam and standalone) 
 The game's code is changed in memory only; no game file is touched.
 
 - **Compared with the game.** For its first calls every replacement runs next to the game's own function and the results are
-  compared byte for byte; the game's result is the one used. Any difference switches the module back to the game's own code
+  compared byte for byte; the game's result is the one used (not compared: the INI cache's 200 ms file time - a
+  shortcut, not a result - and archive reads above 16 MB, which only the first smaller reads vouch for). Any difference switches the module back to the game's own code
   for good, and the log says so. When every comparison passed, the game build is noted (`[verified]` in the config) and later
   starts compare only a few calls.
 - **Switching** takes effect at once: a switched-off module's hooks pass every call straight on to the game's own code (they are
@@ -56,7 +57,9 @@ The game's code is changed in memory only; no game file is touched.
 
 ## Build
 
-Windows x64, MinGW-w64 g++ (winlibs, UCRT) - the same compiler as MXB-UI:
+Windows x64, MinGW-w64 g++ - the same compiler as MXB-UI. The releases are built with **winlibs GCC 16.2.0 UCRT
+posix-seh r3** (`g++ --version`: "MinGW-W64 x86_64-ucrt-posix-seh, built by Brecht Sanders, r3) 16.2.0"); with it the
+build gives the release file byte for byte:
 
 ```powershell
 .\build.ps1 -Gxx C:\path\to\mingw64\bin\g++.exe        # -> build\mxb_fixes.dlo
@@ -71,7 +74,8 @@ src/fix_*.cpp, src/zfast.c one file per fix
 src/filehooks.cpp          CreateFile hooks (INI cache: writes; profiler: files opened in a hang)
 src/stalls.cpp, loadlog.cpp the stall profiler, the load log
 tests/menu_host.cpp        a stand-in for the game (a window with OpenGL) to try the own menu without MX Bikes
-third_party/               MinHook, zlib 1.2.11 (inflate part), libdeflate (decompressor part), mxbfix's licence
+third_party/               MinHook 1.3.4, zlib 1.2.11 (inflate part), libdeflate 1.26 (decompressor part), mxbfix's licence,
+                           the licences of the MinGW-w64 runtime linked into the plugin (mingw-runtime/)
 ```
 
 ## Licence
