@@ -2,6 +2,11 @@
 
 All notable changes, newest first.
 
+## 1.0.2 - 2026-12-11
+- loads.log keeps its newest half when it grows above 1 MB (checked once per game start).
+- Licences: the texts of the MinGW-w64 runtime linked into the plugin (winpthreads, GCC Runtime Library Exception) in `third_party/mingw-runtime/`; MinHook named as 1.3.4 (the vendored version).
+- Docs: the compiler the releases are built with; mip levels use all cores but one; which reads are not compared with the game.
+
 ## 1.0.1 - 2026-12-11
 - New section **Possible gameplay changes (might cause online bans - use wisely)**: the two crash fixes inside the physics (rider position, thin fence) are listed there and are off by default - also switched off once in existing configs.
 - Credits: the MinGW-w64 runtime that is linked into the plugin.

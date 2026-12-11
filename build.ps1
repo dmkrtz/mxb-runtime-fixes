@@ -1,4 +1,5 @@
 # Builds mxb_fixes.dlo (x64) with MinGW-w64 g++ (winlibs, UCRT, posix-seh), the same compiler as MXB-UI.
+# Releases: winlibs GCC 16.2.0 UCRT posix-seh r3 - with it the result is the release file byte for byte.
 #   .\build.ps1                          build only: build\mxb_fixes.dlo
 #   .\build.ps1 -Out <folder>            put the .dlo there (MXB-UI's build: its dist\plugins)
 #   .\build.ps1 -Install <game folder>   also copy it into <game folder>\plugins (the game must be closed: it locks the file)
