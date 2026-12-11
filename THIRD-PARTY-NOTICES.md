@@ -7,4 +7,5 @@
 | MinHook 1.3.3 | `third_party/minhook` | Tsuda Kageyu | BSD 2-Clause (`third_party/minhook/LICENSE.txt`) |
 | zlib 1.2.11 (inflate part) | `third_party/zlib` | Jean-loup Gailly, Mark Adler | zlib licence (`third_party/zlib/LICENSE`) |
 | libdeflate 1.26 (decompressor part) | `third_party/libdeflate` | Eric Biggers | MIT (`third_party/libdeflate/COPYING`) |
+| MinGW-w64 runtime, linked in statically (libgcc, libstdc++, winpthreads, CRT start-up code) | `build\mxb_fixes.dlo` | the GCC project, the MinGW-w64 project | libgcc / libstdc++: GPL 3 with the GCC Runtime Library Exception (no conditions on the plugin); winpthreads: MIT; CRT start-up code: public domain / ZPL |
 | MXB-UI plugin settings interface | `src/mxbui_plugin_api.h` | dmkrtz - MXB-UI | the interface header of MXB-UI, meant for other plugins |
