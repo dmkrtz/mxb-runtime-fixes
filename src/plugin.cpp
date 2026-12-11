@@ -21,7 +21,7 @@ fx::Module g_modules[] = {
     {"checksum", "Fast checksum", "the game's Fletcher-16 checksum without two divisions per byte (menu hitches)", true, checksum::install, checksum::stats, 1},
     {"zlib", "Faster unpacking", "whole compressed blocks of tracks and models through libdeflate, crc32 optimised; up to beta21f also the game's slow zlib inflate (loading)", true, zlibfix::install,
      zlibfix::stats, 2 | 8},   // (inflate and libdeflate; inflate_fast and crc32 are compared too, but not every game start calls them)
-    {"rc4", "Fast RC4", "decryption of protected mod archives with the cipher state kept in registers (loading)", true, rc4::install, rc4::stats, 1},
+    {"archive_read", "Fast archive reading", "protected mod archives are read with the routine's counters kept in registers (loading)", true, arcread::install, arcread::stats, 1},
     {"archive_cache", "Archive RAM cache", "members read from .pkz archives are kept in RAM (up to 768 MB) for the next read", true, archive_cache::install,
      archive_cache::stats, 1},
     {"mip_threads", "Mip levels on all cores", "texture mip levels are computed on all CPU cores instead of one (loading)", true, mipfast::install,
@@ -306,6 +306,15 @@ EXPORT int Startup(char* /*szSavePath*/) {
     wireModules();
     const bool inUi = ui::start();   // MXB-UI there: the settings in its Settings > Plugins, no own menu
     overlay::install(!inUi);         // (its own hooks: enabled there, not by the modules)
+    // 1.0.3: the module "rc4" is called "archive_read" - its switch and its checked builds taken over once
+    {
+        const std::string was = fx::cfgStr("modules", "rc4", "");
+        if (!was.empty() && fx::cfgStr("modules", "archive_read", "").empty()) fx::cfgSet("modules", "archive_read", was.c_str());
+        const std::string ver = fx::cfgStr("verified", "rc4", "");
+        if (!ver.empty() && fx::cfgStr("verified", "archive_read", "").empty()) fx::cfgSet("verified", "archive_read", ver.c_str());
+        if (!was.empty()) WritePrivateProfileStringA("modules", "rc4", nullptr, g_configIni.c_str());
+        if (!ver.empty()) WritePrivateProfileStringA("verified", "rc4", nullptr, g_configIni.c_str());
+    }
     // 1.0.1: the fixes that touch the physics are off by default - switched off once in older configs
     if (!fx::cfgInt("migrate", "gameplay_off", 0)) {
         fx::cfgSet("modules", "crash_ground_nan", "0");

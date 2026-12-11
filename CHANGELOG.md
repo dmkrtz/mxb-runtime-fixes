@@ -2,6 +2,9 @@
 
 All notable changes, newest first.
 
+## 1.0.3 - 2026-12-11
+- The module for protected mod archives is called "Fast archive reading" (`archive_read`); its switch and checked game builds are taken over once from the old name.
+
 ## 1.0.2 - 2026-12-11
 - loads.log keeps its newest half when it grows above 1 MB (checked once per game start).
 - Licences: the texts of the MinGW-w64 runtime linked into the plugin (winpthreads, GCC Runtime Library Exception) in `third_party/mingw-runtime/`; MinHook named as 1.3.4 (the vendored version).

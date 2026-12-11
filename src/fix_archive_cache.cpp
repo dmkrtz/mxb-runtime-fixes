@@ -1,7 +1,7 @@
 // Archive RAM cache.
 //
 // The game reads a member of a .pkz archive anew every time it is asked for (loader exe+0x15A490:
-// open the archive, find the member, decrypt, inflate). Menus load the same rider / helmet / tyre
+// open the archive, find the member, decode, inflate). Menus load the same rider / helmet / tyre
 // models (25-45 MB each) again and again. Here the bytes the game's own loader produced are kept
 // in RAM (768 MB in all, 64 MB per member, least recently used goes first) and handed out on the
 // next read, as long as the archive file is unchanged (creation time, modification time, size).
