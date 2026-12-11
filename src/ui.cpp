@@ -25,6 +25,8 @@ void esc(std::string& o, const std::string& s) {
     o += '"';
 }
 bool isCrash(const fx::Module& m) { return !strncmp(m.id, "crash_", 6); }
+// crash fixes inside the physics: they can change how a ride goes, so they are off unless the player switches them on
+bool isGameplay(const fx::Module& m) { return !strcmp(m.id, "crash_ground_nan") || !strcmp(m.id, "crash_fence_nan"); }
 bool wanted(const fx::Module& m) { return fx::cfgInt("modules", m.id, m.defaultOn ? 1 : 0) != 0; }
 
 // the state after the name: short, in the player's words
@@ -92,7 +94,11 @@ std::string describe() {
     note(j, "Known crashes of the game, fixed in its code in memory. Each fix is written only where the faulty code is found exactly "
             "once; with mxbfix installed its fixes are left to it. Switching takes effect at the next game start.");
     heading(j, "Crash fixes");
-    for (int i = 0; i < fx::moduleCount(); ++i) if (isCrash(fx::modules()[i])) toggle(j, fx::modules()[i]);
+    for (int i = 0; i < fx::moduleCount(); ++i) if (isCrash(fx::modules()[i]) && !isGameplay(fx::modules()[i])) toggle(j, fx::modules()[i]);
+    heading(j, "Possible gameplay changes (might cause online bans - use wisely)");
+    note(j, "These fixes sit inside the bike and rider physics. They only act on a value that is not a number, which would crash "
+            "the game, but a server or league may see any change to the physics as a modification. Off by default.");
+    for (int i = 0; i < fx::moduleCount(); ++i) if (isGameplay(fx::modules()[i])) toggle(j, fx::modules()[i]);
     j.back() = ']'; j += "},";
     // ---- About
     j += "{\"id\":\"about\",\"label\":\"About\",\"items\":[";
@@ -104,7 +110,8 @@ std::string describe() {
             "plugins\\mxb_fixes\\mxb_fixes.log). Load times: plugins\\mxb_fixes\\loads.log.");
     heading(j, "Credits");
     note(j, "Crash fixes and their analysis: mxbfix by jay (xAmped, MIT), from MXBMRP3's crash survey by thomas4f. MinHook by Tsuda Kageyu "
-            "(BSD 2-Clause), zlib 1.2.11 by Jean-loup Gailly and Mark Adler (zlib licence), libdeflate by Eric Biggers (MIT).");
+            "(BSD 2-Clause), zlib 1.2.11 by Jean-loup Gailly and Mark Adler (zlib licence), libdeflate by Eric Biggers (MIT). "
+            "Built with MinGW-w64: its runtime (libgcc, libstdc++ under the GCC Runtime Library Exception; winpthreads, MIT) is linked in.");
     note(j, "MX Bikes is made by PiBoSo. This plugin is not affiliated with PiBoSo.");
     j.back() = ']'; j += "}],";
     j += "\"status\":"; esc(j, std::to_string(on) + " of " + std::to_string(all) + " active");

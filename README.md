@@ -1,8 +1,9 @@
 # MXB Runtime Fixes
 
-A plugin for [MX Bikes](https://mx-bikes.com/) that makes the game load faster and removes known crashes. It contains no
-gameplay changes: every fix replaces a slow routine of the game with a faster one that gives the same result, or closes a
-crash at the exact spot where the faulty code is.
+A plugin for [MX Bikes](https://mx-bikes.com/) that makes the game load faster and removes known crashes. Every speed fix
+replaces a slow routine of the game with a faster one that gives the same result, and every crash fix closes a crash at the
+exact spot where the faulty code is. Two of the crash fixes sit inside the physics; they are listed apart as **possible
+gameplay changes**, are off by default and only run if you switch them on.
 
 One file, `mxb_fixes.dlo`, in the game's `plugins` folder. It comes with [MXB-UI](https://github.com/dmkrtz/mxb-ui) and is
 updated with it; its settings are in the game's **Settings > Plugins > MXB Runtime Fixes** (MXB-UI). Without MXB-UI the plugin
@@ -28,12 +29,13 @@ The patterns were made from the game's build **beta21g** (Steam and standalone) 
 | **INI cache** (`ini_cache`) | Before every single value it reads from an INI file (records.ini, profile.ini ...) it opens the file to read its time and then walks the whole file line by line. Opening "Best laps" did that more than 50 000 times. | The file time is kept for 200 ms; every file is parsed once and read again only when it changed or was opened for writing. Same lookup rules as the game. |
 | **Fast checksum** (`checksum`) | Its Fletcher-16 checksum does two divisions per byte. | The same checksum computed the usual fast way. |
 | **libdeflate / zlib** (`zlib`) | The game's zlib 1.2.11 is built without optimisation. | Whole raw deflate blocks (inside track and model files) through libdeflate; crc32 optimised. Up to beta21f also inflate / inflate_fast optimised - since beta21g the game has zlib's assembly inflate_fast, which is left alone. |
-| **Fast RC4** (`rc4`) | Protected mod archives are decrypted writing both counters back to memory after every byte. | The same cipher with the counters in registers - in memory only, never to disk. |
+| **Fast archive reading** (`rc4`) | Protected mod archives are read writing two counters back to memory after every byte. | The same routine with the counters in registers - in memory only, never to disk. |
 | **Archive RAM cache** (`archive_cache`) | A member of a `.pkz` archive is read, decrypted and inflated anew every time it is needed (rider, helmet and tyre models of 25-45 MB again and again). | The bytes the game's loader produced are kept in RAM (768 MB in all, 64 MB per member) for the next read, while the archive file is unchanged. |
 | **Mip levels on all cores** (`mip_threads`) | The smaller versions of every texture are computed pixel by pixel on the one main thread. | The same three pixel loops split over all CPU cores but two. |
 | **No splash minimum time** (`splash`) | The start-up splash stays at least 3 seconds. | The minimum is set to 0. |
 | **Stall profiler** (`stall_profiler`, off) | - | Diagnostics: every hang of 150 ms or more of the main thread goes to `stalls.log`. |
-| **Crash fixes** (`crash_*`) | Five known crashes (rider position NaN, a render batch above 4 GB, a thin fence, a damaged ghost lap file, leaving a server join). | The faulty instructions corrected in memory - the fixes of mxbfix, found by pattern. Written at the game's start. |
+| **Crash fixes** (`crash_gate_vertex`, `crash_trainer_*`) | Three known crashes (a render batch above 4 GB, a damaged ghost lap file, leaving a server join). | The faulty instructions corrected in memory - the fixes of mxbfix, found by pattern. Written at the game's start. |
+| **Possible gameplay changes** (`crash_ground_nan`, `crash_fence_nan`, **off**) | Two crashes in the physics (a rider position that is not a number, a thin fence). | The same kind of fix. They act only on a value that is not a number, but they sit in the physics, and a server or league may see any change there as a modification (might cause online bans - use wisely). |
 
 ## Safety
 

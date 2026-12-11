@@ -2,6 +2,11 @@
 
 All notable changes, newest first.
 
+## 1.0.1 - 2026-12-11
+- New section **Possible gameplay changes (might cause online bans - use wisely)**: the two crash fixes inside the physics (rider position, thin fence) are listed there and are off by default - also switched off once in existing configs.
+- Credits: the MinGW-w64 runtime that is linked into the plugin.
+- Docs: the README no longer says "no gameplay changes".
+
 ## 1.0.0 - 2026-12-11
 - First release as a plugin of its own, shipped and updated with MXB-UI; the settings are in MXB-UI (Settings > Plugins > MXB Runtime Fixes), the own menu (F7) only without MXB-UI.
 - Every fix finds its place by a pattern of the game's bytes (made from beta21g, Steam and standalone) instead of a fixed address, and only where the slow or faulty code is still there exactly once. Hooked by another plugin or fixed already: left alone, the settings say by whom.

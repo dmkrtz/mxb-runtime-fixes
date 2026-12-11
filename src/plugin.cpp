@@ -30,9 +30,9 @@ fx::Module g_modules[] = {
     {"stall_profiler", "Stall profiler", "diagnostics: writes every hang of 150 ms or more of the game's main thread to stalls.log", false, stalls::install,
      stalls::stats, 0},
     // crash fixes (from mxbfix, by pattern - fix_crash.cpp): written at the game's start, switching takes effect at the next start
-    {"crash_ground_nan", "Rider position (crash while riding)", "a rider position that is not a number no longer reads the ground far outside the map (mxbfix: ground-nan-guard)", true, crashfix::install, nullptr, 0},
+    {"crash_ground_nan", "Rider position (crash while riding)", "possible gameplay change (might cause online bans): a rider position that is not a number no longer reads the ground far outside the map (mxbfix: ground-nan-guard)", false, crashfix::install, nullptr, 0},
     {"crash_gate_vertex", "Crash right after riding out", "a render batch's 64-bit addresses are read as 64-bit (mxbfix: gate-vertex-pointer)", true, crashfix::install, nullptr, 0},
-    {"crash_fence_nan", "Bike blow-up at a thin fence", "a contact depth that is not a number is skipped like a negative one (mxbfix: fence-contact-nan)", true, crashfix::install, nullptr, 0},
+    {"crash_fence_nan", "Bike blow-up at a thin fence", "possible gameplay change (might cause online bans): a contact depth that is not a number is skipped like a negative one (mxbfix: fence-contact-nan)", false, crashfix::install, nullptr, 0},
     {"crash_trainer_series", "Damaged ghost lap file (track loading)", "a damaged trainer file's series lookup decides, not an uninitialised index (mxbfix: trainer-series-lookup)", true, crashfix::install, nullptr, 0},
     {"crash_trainer_cleanup", "Leaving or cancelling a server join", "the trainer cleanup runs once, not again on destroyed objects (mxbfix: trainer-cleanup-reset)", true, crashfix::install, nullptr, 0},
 };
@@ -306,6 +306,12 @@ EXPORT int Startup(char* /*szSavePath*/) {
     wireModules();
     const bool inUi = ui::start();   // MXB-UI there: the settings in its Settings > Plugins, no own menu
     overlay::install(!inUi);         // (its own hooks: enabled there, not by the modules)
+    // 1.0.1: the fixes that touch the physics are off by default - switched off once in older configs
+    if (!fx::cfgInt("migrate", "gameplay_off", 0)) {
+        fx::cfgSet("modules", "crash_ground_nan", "0");
+        fx::cfgSet("modules", "crash_fence_nan", "0");
+        fx::cfgSet("migrate", "gameplay_off", "1");
+    }
     for (fx::Module& m : g_modules) {
         const bool want = fx::cfgInt("modules", m.id, m.defaultOn ? 1 : 0) != 0;
         m.known = m.needBits && fx::cfgStr("verified", m.id, "") == g_buildKey;
