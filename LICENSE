@@ -1,0 +1,41 @@
+MXB Runtime Fixes Source-Available License, version 1.0
+
+Copyright (c) 2026 dmkrtz. All rights reserved, except as granted below.
+
+"The software" means the source code in this repository and the official releases of MXB Runtime Fixes published by dmkrtz.
+"Official releases" are the files dmkrtz publishes on https://github.com/dmkrtz/mxb-runtime-fixes/releases or
+https://github.com/dmkrtz/mxb-ui/releases, or delivers through MXB-UI's own signed update.
+
+1. Read, analyse and review. You may view and read the source code, and analyse the software by any means - by hand or
+   with tools, including security reviews, automated scanning, comparing it with the official releases, disassembling or
+   decompiling the official releases, and running it in a test environment. You may publish the results of such an
+   analysis (for example a review, an audit report or an MXB Facts card), including the short excerpts of the source code
+   needed to explain a finding, with a link to this repository.
+
+2. Build to verify. You may build the software from this source code to check it, for example to compare your build with
+   the official releases, and run such a build on your own computer for testing. Do not give such builds to others.
+
+3. Use. You may use the official releases, free of charge, for playing, hosting, streaming and making content.
+
+4. Not permitted without prior written permission from dmkrtz:
+   a. distributing the source code or any build of it, changed or unchanged, other than by linking to this repository
+      or to the official releases;
+   b. publishing changed versions, forks, or other software based on the software or on substantial parts of it;
+   c. selling the software, or offering it as part of a paid product or service;
+   d. removing or changing copyright notices, this licence or the update signature checks.
+
+5. Names. "MXB Runtime Fixes" and the other names, logos and file and folder names of the software (such as mxb_fixes.dlo) identify the
+   software of dmkrtz. Do not use them, or confusingly similar names, for other software, and do not suggest that
+   dmkrtz endorses anything without permission.
+
+6. Contributions. Issue reports and suggestions are welcome. If you send code, you agree that dmkrtz may use, change and
+   publish it as part of the software under any licence.
+
+7. Third-party parts. Parts by others (listed in the repository, each with its own licence file) are under their own
+   licences; this licence does not change them.
+
+8. No warranty. The software is provided "as is", without warranty of any kind. To the extent permitted by law, dmkrtz
+   is not liable for any damage arising from the software or its use.
+
+9. End. If you break this licence, the rights it gives you end. They come back if you stop within 30 days of being told
+   about it, the first time it happens.

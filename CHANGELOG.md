@@ -1,0 +1,10 @@
+# Changelog - MXB Runtime Fixes
+
+All notable changes, newest first.
+
+## 1.0.0 - 2026-12-11
+- First release as a plugin of its own, shipped and updated with MXB-UI; the settings are in MXB-UI (Settings > Plugins > MXB Runtime Fixes), the own menu (F7) only without MXB-UI.
+- Every fix finds its place by a pattern of the game's bytes (made from beta21g, Steam and standalone) instead of a fixed address, and only where the slow or faulty code is still there exactly once. Hooked by another plugin or fixed already: left alone, the settings say by whom.
+- Crash fixes (from mxbfix, by pattern) moved here from MXB-UI: rider position, crash after riding out, thin fence, damaged ghost lap file, leaving a server join. With mxbfix.dlo in the plugins folder they are left to it.
+- zlib: since beta21g the game has zlib's assembly inflate_fast (fast already) - it is left alone; whole raw deflate blocks still go through libdeflate, checked against the game's own inflate.
+- Built with MinGW-w64 (like MXB-UI) instead of Visual Studio.
