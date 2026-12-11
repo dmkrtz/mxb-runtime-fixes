@@ -1,0 +1,79 @@
+# MXB Runtime Fixes
+
+A plugin for [MX Bikes](https://mx-bikes.com/) that makes the game load faster and removes known crashes. It contains no
+gameplay changes: every fix replaces a slow routine of the game with a faster one that gives the same result, or closes a
+crash at the exact spot where the faulty code is.
+
+One file, `mxb_fixes.dlo`, in the game's `plugins` folder. It comes with [MXB-UI](https://github.com/dmkrtz/mxb-ui) and is
+updated with it; its settings are in the game's **Settings > Plugins > MXB Runtime Fixes** (MXB-UI). Without MXB-UI the plugin
+has a small menu of its own (**F7**).
+
+## Only where it is needed
+
+Every fix finds its place in the game's code by a **pattern of bytes** (with the jump distances and addresses inside left
+open), not by a fixed address. The patterns cover what makes the code slow or faulty - for example the two divisions per byte
+of the checksum. So a fix does nothing when:
+
+- the place is **not there exactly once** ("not in this game build - left alone"): the game changed it, maybe fixed it itself;
+- **another plugin hooked it** first ("hooked by ... - left alone");
+- it is **fixed already** - by [mxbfix](https://github.com/xAmped/mxbfix) (its fixes are left to it when `mxbfix.dlo` is in the
+  plugins folder), by another plugin or by the game ("fixed by ...").
+
+The patterns were made from the game's build **beta21g** (Steam and standalone) and checked against both.
+
+## The fixes
+
+| Module | What the game does | What the fix does |
+|---|---|---|
+| **INI cache** (`ini_cache`) | Before every single value it reads from an INI file (records.ini, profile.ini ...) it opens the file to read its time and then walks the whole file line by line. Opening "Best laps" did that more than 50 000 times. | The file time is kept for 200 ms; every file is parsed once and read again only when it changed or was opened for writing. Same lookup rules as the game. |
+| **Fast checksum** (`checksum`) | Its Fletcher-16 checksum does two divisions per byte. | The same checksum computed the usual fast way. |
+| **libdeflate / zlib** (`zlib`) | The game's zlib 1.2.11 is built without optimisation. | Whole raw deflate blocks (inside track and model files) through libdeflate; crc32 optimised. Up to beta21f also inflate / inflate_fast optimised - since beta21g the game has zlib's assembly inflate_fast, which is left alone. |
+| **Fast RC4** (`rc4`) | Protected mod archives are decrypted writing both counters back to memory after every byte. | The same cipher with the counters in registers - in memory only, never to disk. |
+| **Archive RAM cache** (`archive_cache`) | A member of a `.pkz` archive is read, decrypted and inflated anew every time it is needed (rider, helmet and tyre models of 25-45 MB again and again). | The bytes the game's loader produced are kept in RAM (768 MB in all, 64 MB per member) for the next read, while the archive file is unchanged. |
+| **Mip levels on all cores** (`mip_threads`) | The smaller versions of every texture are computed pixel by pixel on the one main thread. | The same three pixel loops split over all CPU cores but two. |
+| **No splash minimum time** (`splash`) | The start-up splash stays at least 3 seconds. | The minimum is set to 0. |
+| **Stall profiler** (`stall_profiler`, off) | - | Diagnostics: every hang of 150 ms or more of the main thread goes to `stalls.log`. |
+| **Crash fixes** (`crash_*`) | Five known crashes (rider position NaN, a render batch above 4 GB, a thin fence, a damaged ghost lap file, leaving a server join). | The faulty instructions corrected in memory - the fixes of mxbfix, found by pattern. Written at the game's start. |
+
+## Safety
+
+The game's code is changed in memory only; no game file is touched.
+
+- **Compared with the game.** For its first calls every replacement runs next to the game's own function and the results are
+  compared byte for byte; the game's result is the one used. Any difference switches the module back to the game's own code
+  for good, and the log says so. When every comparison passed, the game build is noted (`[verified]` in the config) and later
+  starts compare only a few calls.
+- **Switching** takes effect at once: a switched-off module's hooks pass every call straight on to the game's own code (they are
+  not removed, so another plugin's hook on the same function stays intact). The crash fixes take effect at the next game start.
+- The plugin is not reloaded while the game runs: a new version is used from the next game start.
+
+## Files
+
+`plugins\mxb_fixes\` holds the config (`mxb_fixes.ini`), the log (`mxb_fixes.log`, new at every game start) and `loads.log`
+(one line per load: how long, the track and bike, what the fixes did). To uninstall, delete `mxb_fixes.dlo` and that folder.
+
+## Build
+
+Windows x64, MinGW-w64 g++ (winlibs, UCRT) - the same compiler as MXB-UI:
+
+```powershell
+.\build.ps1 -Gxx C:\path\to\mingw64\bin\g++.exe        # -> build\mxb_fixes.dlo
+```
+
+```
+src/plugin.cpp             the MX Bikes plugin interface, log, config, module list, the pattern search
+src/common.h               module registry and the safety pattern shared by all fixes
+src/ui.cpp                 the settings in MXB-UI (mxbui_plugin_api.h)
+src/overlay.cpp            the frame tick; the own menu (F7) without MXB-UI
+src/fix_*.cpp, src/zfast.c one file per fix
+src/filehooks.cpp          CreateFile hooks (INI cache: writes; profiler: files opened in a hang)
+src/stalls.cpp, loadlog.cpp the stall profiler, the load log
+tests/menu_host.cpp        a stand-in for the game (a window with OpenGL) to try the own menu without MX Bikes
+third_party/               MinHook, zlib 1.2.11 (inflate part), libdeflate (decompressor part), mxbfix's licence
+```
+
+## Licence
+
+Source-available: read, review and build to verify - see [LICENSE](LICENSE). Third-party parts: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+MX Bikes is made by PiBoSo. This project is not affiliated with PiBoSo.
