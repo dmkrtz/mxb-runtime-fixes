@@ -2,6 +2,9 @@
 
 All notable changes, newest first.
 
+## 1.0.4 - 2026-12-12
+- Updates through MXB-UI: MXB-UI's update window offers this plugin's updates (its own signed package fixes-update(-preview).json; used from the next game start).
+
 ## 1.0.3 - 2026-12-11
 - The module for protected mod archives is called "Fast archive reading" (`archive_read`); its switch and checked game builds are taken over once from the old name.
 

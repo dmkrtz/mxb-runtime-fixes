@@ -144,6 +144,39 @@ typedef struct MXBUI_PluginInfo {
     __declspec(dllexport) const MXBUI_PluginInfo MXBUI_PluginInfoData = { sizeof(MXBUI_PluginInfo), name, version, author }
 #endif
 
+/* ---- Updates through MXB-UI (no code needed) --------------------------------------------------------------------------
+   A plugin that exports MXBUI_UpdateInfo is updated by MXB-UI: at every update check MXB-UI reads the text, fetches the
+   plugin's update description, checks its signature, and offers the update in the same window as its own - the player ticks
+   what to install ("Install selected" / "Later" / "Skip these versions"; Settings > Interface > Updates: channel Stable /
+   Preview for all). MXB-UI then downloads the ZIP, checks its SHA-256 and copies its top-level entries into the game's
+   plugins folder - only the names listed in "files" (not mxb_htmlui*), never through a junction. A file the game has loaded
+   (your .dlo) is renamed to <name>.old and the new one is used from the next game start (the player is told).
+     MXBUI_UPDATE_INFO("{\"id\":\"myplugin\",\"name\":\"My Plugin\",\"version\":\"1.2.0\","
+                       "\"stable\":\"https://example.com/myplugin/update.json\","
+                       "\"preview\":\"https://example.com/myplugin/update-preview.json\","
+                       "\"key\":\"<128 hex digits: your ECDSA P-256 public key, x then y>\","
+                       "\"files\":[\"myplugin.dlo\",\"myplugin_data\"]}");
+   id [a-z0-9_-]{1,32}; version x.y.z (the running version); stable / preview: https; preview optional (then Stable for
+   both channels); key: required for every plugin but MXB-UI's own (empty = signed with MXB-UI's key).
+   The update description (update.json) - flat JSON, signed: update.json.sig next to it = base64 of the 64-byte ECDSA P-256 /
+   SHA-256 signature (r then s) over the exact bytes of update.json:
+     {"version":"1.2.1","file":"myplugin-1.2.1.zip","sha256":"<hex of the ZIP>","size":123456,"notes":"What changed",
+      "restart":true}
+   "file" lies next to update.json. The ZIP holds the entries of "files" at its top level (myplugin.dlo, myplugin_data\...).
+   "restart" (optional): true = this version needs the game restarted - shown in the window before installing.
+   Restart or not - one central decision: after installing, MXB-UI shows ONE restart window ("Restart now" / "Later", naming
+   every plugin concerned) if any installed plugin needs it: its description said "restart":true, a file the game has loaded
+   (your .dlo) was replaced, or your plugin said so. To say so, export from your .dlo
+       int MXBUI_UpdateApplied(const char* version)
+   - called after your files were replaced (on a worker thread): return 0 = taken over while the game runs (hotload, no
+   restart needed), 1 = the game must restart for it. Without the export: no restart unless one of the two reasons above.
+   MXB-UI's own key and its tools: tools\Sign-Update.ps1. */
+#ifdef __cplusplus
+#define MXBUI_UPDATE_INFO(json) extern "C" __declspec(dllexport) const char MXBUI_UpdateInfo[] = json
+#else
+#define MXBUI_UPDATE_INFO(json) __declspec(dllexport) const char MXBUI_UpdateInfo[] = json
+#endif
+
 #ifdef _WIN32
 /* Finds MXB-UI in the game process; if the game has not loaded it yet (plugins load in any order), loads it from the
    game's plugins folder (the game then uses the same module). NULL = not installed / too old. */
