@@ -102,7 +102,7 @@
 #include <string.h>
 #endif
 
-#define MXBUI_API_VERSION 1
+#define MXBUI_API_VERSION 2   /* 2: ShowWindow */
 
 /* Event callback: h = your handle, event = JSON (below "Events"), user = your pointer from SetCallback. */
 typedef void (*MXBUI_EventFn)(int h, const char* event, void* user);
@@ -124,6 +124,12 @@ typedef struct MXBUI_Api {
     /* Events are delivered by calling fn (on the game thread, once per frame at most 64) instead of being queued for
        Poll(). fn = NULL: back to Poll(). You may call Publish() inside fn. */
     void (*SetCallback)(int handle, MXBUI_EventFn fn, void* user);
+    /* ---- version 2 (check api->version >= 2 before using these: an older MXB-UI has a shorter table) ---- */
+    /* Asks MXB-UI to open its plugin window on your plugin, at the page with this id ("" or NULL: your first page) - e.g. a
+       first-start setup page. MXB-UI opens it in the main menu, once nothing else is in front (its welcome dialog, an update
+       question); a second request before it opened replaces the first. The player closes it like the F8 window. Returns 1 if
+       taken. Use it rarely (first start, a setting that must be chosen) - not to advertise. */
+    int (*ShowWindow)(int handle, const char* page);
 } MXBUI_Api;
 
 typedef const MXBUI_Api* (*MXBUI_GetApiFn)(int version);
