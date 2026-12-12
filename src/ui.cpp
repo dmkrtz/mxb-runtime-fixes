@@ -4,6 +4,10 @@
 #include "common.h"
 #include "mxbui_plugin_api.h"
 
+// updates through MXB-UI (mxbui_plugin_api.h "Updates"): MXB-UI offers this plugin's update in its update window and replaces
+// mxb_fixes.dlo (in use: used from the next game start). Signed with MXB-UI's key (no "key").
+MXBUI_UPDATE_INFO("{\"id\":\"runtime-fixes\",\"name\":\"MXB Runtime Fixes\",\"version\":\"" MXB_FIXES_VERSION "\",\"stable\":\"https://github.com/dmkrtz/mxb-ui/releases/download/updates/fixes-update.json\",\"preview\":\"https://github.com/dmkrtz/mxb-ui/releases/download/updates/fixes-update-preview.json\",\"files\":[\"mxb_fixes.dlo\"]}");
+
 #include <cstdio>
 #include <cstring>
 #include <string>
