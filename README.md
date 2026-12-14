@@ -15,12 +15,12 @@ Every fix finds its place in the game's code by a **pattern of bytes** (with the
 open), not by a fixed address. The patterns cover what makes the code slow or faulty - for example the two divisions per byte
 of the checksum. So a fix does nothing when:
 
-- the place is **not there exactly once** ("not in this game build - left alone"): the game changed it, maybe fixed it itself;
+- the place is **not there exactly once** ("not in this game build - left alone"): the game changed it, maybe fixed it itself (one exception, the menu animation length: see below);
 - **another plugin hooked it** first ("hooked by ... - left alone");
 - it is **fixed already** - by [mxbfix](https://github.com/xAmped/mxbfix) (its fixes are left to it when `mxbfix.dlo` is in the
   plugins folder), by another plugin or by the game ("fixed by ...").
 
-The patterns were made from the game's build **beta21g** (Steam and standalone) and checked against both.
+The patterns were made from the game's build **beta21g**. All of them match exactly once in the Steam game; in the **standalone** game the menu animation length does not find its place (the standalone uses another internal command number than Steam) and **stays off** there - everything else matches in both.
 
 ## The fixes
 
@@ -46,22 +46,23 @@ The game's code is changed in memory only; no game file is touched. Where the ch
   **exactly once**; if it is not found, found twice, or another plugin already put a jump there, the spot is left alone and the log says why.
 - **Compared with the game** (the function replacements: INI cache, checksum, zlib, archive reading, archive cache, mip levels). For
   its first calls every replacement runs next to the game's own function and the results are compared byte for byte; the game's result is
-  the one used (not compared: the INI cache's 200 ms file time - a shortcut, not a result - and archive reads above 16 MB, which only
-  the first smaller reads vouch for). Any difference switches the module back to the game's own code for good, and the log says so.
+  the one used (not compared: the INI cache's 200 ms file time - a shortcut, not a result; archive reads above 16 MB and checksums of 1 MiB or more, which only
+  the first smaller calls vouch for). Any difference switches the module back to the game's own code for good, and the log says so.
   When every comparison passed, the game build is noted (`[verified]` in the config) and later starts compare only a few calls.
 - **Not compared, checked another way.** The splash fix writes only if the five bytes there are exactly the expected ones. The crash
   fixes check **all** their spots first and write them together or not at all (rolled back if one fails), only at game start. The menu animation
-  length writes one number (the config value `ui_animlength`) into the game's memory, only in the menus (never in an event) and only
-  when the value and the model data look plausible.
+  length is the loosest of all: it finds the game's config value `ui_animlength` by the **text** "ui_animlength" in the game's data (the first plausible hit, not "exactly once") and writes that one number,
+  only in the menus (never in an event) and only when the value and the model data look plausible - it does not compare bytes at the target.
 - **Nothing that matters online.** No fix touches the game's network code, lap times or timing. The two fixes inside the physics
   (`crash_ground_nan`, `crash_fence_nan`) are **off** and labelled "possible gameplay change". The plugin tells the game it
   needs no telemetry (rate 3, the lowest).
+- **Always on, whatever is switched:** hooks on `wglSwapBuffers` / `SwapBuffers` (the plugin's once-per-frame tick).
 - **Two things that reach further than the fixes themselves:** with the INI cache or the stall profiler on, Windows' `CreateFile` is hooked for the
   whole game process (it only watches which files are opened and answers cache questions - every call is passed on); the stall profiler
   (off) briefly suspends the game's main thread every 15 ms while it hangs, to see where it is.
 - **Without MXB-UI** the plugin has a small menu of its own (F7). While it is open it takes the keyboard and the mouse away from the
   game **and from other plugins** (it subclasses the game window and answers `GetAsyncKeyState` / `GetKeyState` / the DirectInput mouse with "nothing
-  pressed"); with MXB-UI the settings are shown there and none of this happens.
+  pressed"); with MXB-UI the settings are shown there and none of this happens. Without MXB-UI the F7 key is withheld from the game even while the menu is closed, and while the menu is open DirectInput **keyboards** (not only the mouse) are silenced.
 - **Switching** takes effect at once: a switched-off module's hooks pass every call straight on to the game's own code (they are
   not removed, so another plugin's hook on the same function stays intact). The crash fixes take effect at the next game start and stay
   active until the game ends, also when switched off in between.
@@ -73,7 +74,7 @@ The game's code is changed in memory only; no game file is touched. Where the ch
 `plugins\mxb_fixes\` holds the config (`mxb_fixes.ini`), the log (`mxb_fixes.log`, new at every game start), `loads.log`
 (one line per load: how long, the track and bike, what the fixes did; trimmed above 1 MB) and, with the stall profiler on, `stalls.log`
 (every hang with the game files that were open - **these can contain your Windows user name in their paths**; moved aside above 2 MB).
-Nothing is sent anywhere. To uninstall, delete `mxb_fixes.dlo` and that folder.
+Nothing is sent anywhere. To uninstall, delete `mxb_fixes.dlo` (and a `mxb_fixes.dlo.old` an update may have left) and that folder - or use `Uninstall MXB-UI.exe` (it asks whether MXB Runtime Fixes goes, too).
 
 ## Build
 
