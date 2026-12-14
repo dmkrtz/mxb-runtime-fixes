@@ -1,0 +1,70 @@
+# Builds MXB Runtime Fixes on GitHub's Windows runners - the same script (build.ps1) and toolchain as a local build.
+# Started by hand on a version tag (v*): the files of the release can be compared with this build (SHA256SUMS.txt), and
+# GitHub signs their build provenance (gh attestation verify <file> --repo dmkrtz/mxb-runtime-fixes).
+# The build is reproducible: the same source gives byte-identical files (no link time stamps, no machine paths, a fixed
+# image base). Everything it uses is pinned: the actions by commit, the toolchain by version and checksum.
+name: Build
+
+# Runs only when started by hand (Actions tab -> Build -> Run workflow, or: gh workflow run build.yml --ref v1.0.9)
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    permissions:
+      contents: read
+      id-token: write        # build provenance (signed by GitHub)
+      attestations: write
+    env:
+      # winlibs GCC 16.2.0 + MinGW-w64 14.0.0 (UCRT, posix-seh), release r3 - the official archive and its checksum
+      WINLIBS_URL: https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-23.1.3-14.0.0-ucrt-r3/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64ucrt-14.0.0-r3.zip
+      WINLIBS_SHA256: 3c69305081e4a647144339a936244fcf7d3d9e558319e1ad7be2cd2886d4b6a1
+    steps:
+      - name: Source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+
+      - name: Toolchain (winlibs, checksum checked)
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'winlibs.zip'
+          Invoke-WebRequest $env:WINLIBS_URL -OutFile $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -ne $env:WINLIBS_SHA256) { throw "winlibs: checksum $hash does not match" }
+          $dir = Join-Path $env:RUNNER_TEMP 'winlibs'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          tar -xf $zip -C $dir
+          if ($LASTEXITCODE -ne 0) { throw 'winlibs: could not unpack' }
+          "MXBUI_GXX=$dir\mingw64\bin\g++.exe" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          & "$dir\mingw64\bin\g++.exe" --version | Select-Object -First 1
+
+      - name: Build
+        shell: powershell   # Windows PowerShell 5.1, like the development machine
+        run: .\build.ps1 -Out dist\plugins
+
+      - name: Checksums
+        shell: pwsh
+        run: |
+          $root = (Resolve-Path dist\plugins).Path
+          Get-ChildItem $root -Recurse -File | Sort-Object { $_.FullName.Substring($root.Length + 1).Replace('\', '/') } -CaseSensitive | ForEach-Object {
+            '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.FullName.Substring($root.Length + 1).Replace('\', '/')
+          } | Set-Content dist\SHA256SUMS.txt -Encoding ascii
+          Get-Content dist\SHA256SUMS.txt | Select-String '\.(dlo|dll)$'
+
+      - name: Upload the build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: mxb-runtime-fixes-${{ github.sha }}
+          path: |
+            dist/plugins
+            dist/SHA256SUMS.txt
+
+      - name: Build provenance
+        if: startsWith(github.ref, 'refs/tags/v') && !github.event.repository.private
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8   # v4.2.2
+        with:
+          subject-path: |
+            dist/plugins/mxb_fixes.dlo

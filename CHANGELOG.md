@@ -2,6 +2,10 @@
 
 All notable changes, newest first.
 
+## 1.0.9 - 2026-12-14
+- **Own update channel**: updates come from its own releases, signed with its own key.
+- Author shown as insane / dmkrtz.
+
 ## 1.0.8 - 2026-12-14
 - **A module whose hooks cannot all be switched on stays off** (never half enabled): the result of every hook is checked; one that fails takes the module's other hooks back off and says so in the log.
 - Credits: the layout of the game's plugin interface structures follows PiBoSo's `mxb_example.c`; MinHook's disassembler (Hacker Disassembler Engine) by Vyacheslav Patkov.
