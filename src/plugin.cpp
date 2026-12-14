@@ -213,7 +213,16 @@ bool setLive(Module& m, bool on) {
         if (m.state != kInstalled) { logf("%s: cannot be switched on (state %d)", m.id, m.state.load()); return false; }
         m.off = false;
         if (m.toggled) m.toggled(true);   // (caches, patches, watch threads: before the hooks take calls)
-        for (void* t : m.targets) MH_EnableHook(t);
+        // every hook of the module must go on - one that fails takes the module back off (never half enabled)
+        size_t on = 0; MH_STATUS bad = MH_OK;
+        for (void* t : m.targets) { const MH_STATUS st = MH_EnableHook(t); if (st != MH_OK && st != MH_ERROR_ENABLED) { bad = st; break; } on++; }
+        if (bad != MH_OK) {
+            for (size_t i = 0; i < on; i++) MH_DisableHook(m.targets[i]);
+            m.off = true; m.failed = true;
+            if (m.toggled) m.toggled(false);
+            logf("%s: a hook could not be switched on (MinHook %d) - the module stays off", m.id, (int)bad);
+            return false;
+        }
         m.running = true;
         logf("%s: on", m.id);
         return true;

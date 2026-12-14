@@ -2,6 +2,10 @@
 
 All notable changes, newest first.
 
+## 1.0.8 - 2026-12-14
+- **A module whose hooks cannot all be switched on stays off** (never half enabled): the result of every hook is checked; one that fails takes the module's other hooks back off and says so in the log.
+- Credits: the layout of the game's plugin interface structures follows PiBoSo's `mxb_example.c`; MinHook's disassembler (Hacker Disassembler Engine) by Vyacheslav Patkov.
+
 ## 1.0.7 - 2026-12-14
 - **Menu animation length is found by patterns that must match exactly once** (the text `ui_animlength`, the one code place that reads it, the one model / clip load before it with the matching operation number) - before, the first plausible hit counted. This also makes it work in the **standalone** game (it stayed off there before: the operation numbers differ from Steam's by a constant that is now checked).
 - **Config and logs in a protected game folder:** when `plugins\mxb_fixes\` cannot be written (a game in C:\Program Files that does not run as administrator), they go to `%LOCALAPPDATA%\MXBRuntimeFixes\` - before, they were silently never saved.
