@@ -2,6 +2,11 @@
 
 All notable changes, newest first.
 
+## 1.0.6 - 2026-12-14
+- Documentation made complete and exact (README "Safety" and "Files"): how every spot is found and checked, which fixes are compared with the game and which are checked another way, that `CreateFile` is hooked for the whole game while the INI cache or the stall profiler is on, that the stall profiler briefly suspends the main thread, that without MXB-UI the F7 menu takes the keyboard and mouse (also from other plugins) while it is open, that the plugin tells the game it needs no telemetry (rate 3), and what is in `stalls.log` (file paths, they can contain the Windows user name).
+- `stalls.log` is moved aside above 2 MB (it had no limit).
+- The licence text of MXBMRP3 (MIT), credited in the notices, is now in `third_party/mxbmrp3/`.
+
 ## 1.0.5 - 2026-12-14
 - New module **Menu animation length** (`anim_length`, on by default; moved here from MXB-UI): the rider's animation in the 3D menus (main menu, bike selection ...) plays for a fixed time, the game's config value `ui_animlength`, whatever the animation holds - shorter clips froze at their end, longer ones were cut off and jumped back. The module reads the frame count of the clip that plays (the game's own model registry) and sets the length to `(frames - 1) / 30 FPS`, so the animation plays exactly once, start to end. Only one integer of the game is written (and put back when the module is switched off); no hooks; a game build whose code does not match is left alone. The frame rate can be set in `mxb_fixes.ini` (`[anim_length] fps=30`).
 

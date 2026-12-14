@@ -85,6 +85,9 @@ std::string where(uintptr_t a) {
 }
 
 void write(const std::string& text) {
+    WIN32_FILE_ATTRIBUTE_DATA a;   // the log stays small: above 2 MB it is moved aside (one older file is kept)
+    if (GetFileAttributesExA(g_logPath.c_str(), GetFileExInfoStandard, &a) && (a.nFileSizeHigh || a.nFileSizeLow > 2u * 1024 * 1024))
+        MoveFileExA(g_logPath.c_str(), (g_logPath + ".old").c_str(), MOVEFILE_REPLACE_EXISTING);
     if (FILE* f = fopen(g_logPath.c_str(), "ab")) { fwrite(text.data(), 1, text.size(), f); fclose(f); }
 }
 std::string stamp() {
