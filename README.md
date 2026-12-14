@@ -69,6 +69,10 @@ The game's code is changed in memory only; no game file is touched. Where the ch
   active until the game ends, also when switched off in between.
 - The plugin is not reloaded while the game runs: a new version is used from the next game start.
 - **Updates** come only through MXB-UI's update window (signed, SHA-256 and ECDSA P-256 checked by MXB-UI); this plugin never connects to the internet.
+  Since 1.0.9 the update description comes from this repository's release `updates`
+  (`https://github.com/dmkrtz/mxb-runtime-fixes/releases/download/updates/fixes-update(-preview).json`), signed with the plugin's
+  **own** key - its public key is compiled in (`MXBUI_UPDATE_INFO` in `src/ui.cpp`). 1.0.8 and older still look at MXB-UI's
+  release `updates` (MXB-UI's key), which offers them the same version.
 
 ## Files
 
@@ -86,6 +90,9 @@ build gives the release file byte for byte:
 ```powershell
 .\build.ps1 -Gxx C:\path\to\mingw64\bin\g++.exe        # -> build\mxb_fixes.dlo
 ```
+
+The workflow `.github/workflows/build.yml` runs the same script on GitHub's runners (started by hand on a version tag) and
+signs the build provenance: `gh attestation verify mxb_fixes.dlo --repo dmkrtz/mxb-runtime-fixes`.
 
 ```
 src/plugin.cpp             the MX Bikes plugin interface, log, config, module list, the pattern search

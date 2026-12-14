@@ -6,7 +6,7 @@
 
 // updates through MXB-UI (mxbui_plugin_api.h "Updates"): MXB-UI offers this plugin's update in its update window and replaces
 // mxb_fixes.dlo (in use: used from the next game start). Signed with MXB-UI's key (no "key").
-MXBUI_UPDATE_INFO("{\"id\":\"runtime-fixes\",\"name\":\"MXB Runtime Fixes\",\"version\":\"" MXB_FIXES_VERSION "\",\"stable\":\"https://github.com/dmkrtz/mxb-ui/releases/download/updates/fixes-update.json\",\"preview\":\"https://github.com/dmkrtz/mxb-ui/releases/download/updates/fixes-update-preview.json\",\"files\":[\"mxb_fixes.dlo\"]}");
+MXBUI_UPDATE_INFO("{\"id\":\"runtime-fixes\",\"name\":\"MXB Runtime Fixes\",\"version\":\"" MXB_FIXES_VERSION "\",\"stable\":\"https://github.com/dmkrtz/mxb-runtime-fixes/releases/download/updates/fixes-update.json\",\"preview\":\"https://github.com/dmkrtz/mxb-runtime-fixes/releases/download/updates/fixes-update-preview.json\",\"key\":\"ecd534f85cc993b1955929fc83755947178fd92494eab2117d7c42f5ea230e2884d0217f74e4230f062d3f57143c6ba547720de218f8a078cd499596c9f6b000\",\"files\":[\"mxb_fixes.dlo\"]}");
 
 #include <cstdio>
 #include <cstring>
@@ -146,7 +146,7 @@ void onEvent(int, const char* ev, void*) {
 bool start() {
     g_api = MXBUI_Load();
     if (!g_api) return false;
-    g_h = g_api->Register("mxb-fixes", "MXB Runtime Fixes", MXB_FIXES_VERSION, "dmkrtz");
+    g_h = g_api->Register("mxb-fixes", "MXB Runtime Fixes", MXB_FIXES_VERSION, "insane / dmkrtz");
     if (g_h <= 0) { g_api = nullptr; return false; }
     g_api->SetCallback(g_h, onEvent, nullptr);
     logf("settings: in MXB-UI (Settings > Plugins > MXB Runtime Fixes)");
