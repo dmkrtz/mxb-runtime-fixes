@@ -95,6 +95,26 @@ inline unsigned char* findString(const char* s) {
     }
     return nullptr;
 }
+// Every copy of the zero-terminated string `s` in the image (any non-executable section), each standing alone (the byte before is 0).
+inline std::vector<unsigned char*> findStrings(const char* s) {
+    std::vector<unsigned char*> r;
+    unsigned char* b = base();
+    auto* nt = (IMAGE_NT_HEADERS*)(b + ((IMAGE_DOS_HEADER*)b)->e_lfanew);
+    auto* sec = IMAGE_FIRST_SECTION(nt);
+    const size_t n = strlen(s) + 1;
+    for (int i = 0; i < nt->FileHeader.NumberOfSections; ++i, ++sec) {
+        if (sec->Characteristics & IMAGE_SCN_MEM_EXECUTE) continue;
+        unsigned char* q = b + sec->VirtualAddress;
+        unsigned char* e = q + sec->Misc.VirtualSize;
+        while (q + n <= e) {
+            q = (unsigned char*)memchr(q, s[0], (size_t)(e - n + 1 - q));
+            if (!q) break;
+            if (!memcmp(q, s, n) && (q == b + sec->VirtualAddress || q[-1] == 0)) r.push_back(q);
+            ++q;
+        }
+    }
+    return r;
+}
 // Code that loads the address of `target` with a rip-relative lea (48/4c 8d modrm disp32).
 inline std::vector<unsigned char*> leaRefs(unsigned char* target) {
     std::vector<unsigned char*> r;

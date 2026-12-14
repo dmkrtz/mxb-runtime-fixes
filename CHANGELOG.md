@@ -2,6 +2,10 @@
 
 All notable changes, newest first.
 
+## 1.0.7 - 2026-12-14
+- **Menu animation length is found by patterns that must match exactly once** (the text `ui_animlength`, the one code place that reads it, the one model / clip load before it with the matching operation number) - before, the first plausible hit counted. This also makes it work in the **standalone** game (it stayed off there before: the operation numbers differ from Steam's by a constant that is now checked).
+- **Config and logs in a protected game folder:** when `plugins\mxb_fixes\` cannot be written (a game in C:\Program Files that does not run as administrator), they go to `%LOCALAPPDATA%\MXBRuntimeFixes\` - before, they were silently never saved.
+
 ## 1.0.6 - 2026-12-14
 - Documentation made complete and exact (README "Safety" and "Files"): how every spot is found and checked, which fixes are compared with the game and which are checked another way, that `CreateFile` is hooked for the whole game while the INI cache or the stall profiler is on, that the stall profiler briefly suspends the main thread, that without MXB-UI the F7 menu takes the keyboard and mouse (also from other plugins) while it is open, that the plugin tells the game it needs no telemetry (rate 3), and what is in `stalls.log` (file paths, they can contain the Windows user name).
 - `stalls.log` is moved aside above 2 MB (it had no limit).

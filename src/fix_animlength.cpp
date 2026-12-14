@@ -7,7 +7,8 @@
 // while a menu animation runs - the animation plays exactly once, start to end. Switching the module off puts the game's value back.
 //
 // Nothing is hooked: the places (the config variable, the model / clip variables, the registry) are found at runtime by the code that
-// reads them, so every game build works; a build whose code does not match is left alone. No clip data is changed - only one integer.
+// reads them - each by a byte pattern that must match EXACTLY ONCE (the text, the config read, the model / clip call; see locate()) - and
+// a build whose code does not match is left alone. No clip data is changed - only one integer, and only after its value was seen to be plausible.
 #include "common.h"
 #include "gamescan.h"
 #include "safemem.h"
@@ -84,22 +85,36 @@ bool inImageData(unsigned char* p) {
         if ((sec->Characteristics & IMAGE_SCN_MEM_WRITE) && p >= b + sec->VirtualAddress && p + 8 <= b + sec->VirtualAddress + sec->Misc.VirtualSize) return true;
     return false;
 }
-// The config reader loads  lea r9,["ui_animlength"]; lea r8,[length]; mov ecx,0x2e; call [cfg]  - and a few lines before it the menu
-// animation's model / clip for the native operation 0x82:  mov edx,[model]; lea r9,[..]; lea r8,[clip]; mov ecx,0x82; call [op]
+// The config reader loads  lea r9,["ui_animlength"]; lea r8,[length]; mov ecx,<op>; call [cfg]  - and a few lines before it the menu
+// animation's model / clip for another native operation:  mov edx,[model]; lea r9,[..]; lea r8,[clip]; mov ecx,<op2>; call [op]
+// The operation numbers shift from build to build (Steam 0x2e / 0x82, the standalone game 0x2c / 0x80) but always by the same amount:
+// op2 - op is 0x54 in both. Every step must hold EXACTLY ONCE, else the build is "not as expected" and the module stays off:
+//   1. the text "ui_animlength" stands once in the game's data,  2. exactly one code place loads it in the sequence above,
+//   3. exactly one model / clip load with  op2 == op + 0x54  stands right before it,  4. the config variable lies in the game's data (and before the first write its value must be a plausible time, see tick()).
 bool locate() {
-    unsigned char* key = gamescan::findString("ui_animlength");
-    for (unsigned char* q : gamescan::leaRefs(key)) {
-        if (q[7] != 0x4c || q[8] != 0x8d || q[9] != 0x05) continue;   // lea r8,[length] follows
-        unsigned char* length = gamescan::rip(q + 10);
-        auto mc = gamescan::findAll("8b 15 ? ? ? ? 4c 8d 0d ? ? ? ? 4c 8d 05 ? ? ? ? b9 82 00 00 00 ff 15", q - 0x200, q);
-        if (mc.empty() || !inImageData(length)) continue;
-        unsigned char* m = mc.back();   // the nearest one before
-        pLength = (char*)length;
-        pModel = (char*)gamescan::rip(m + 2);
-        pClip = (char*)gamescan::rip(m + 16);
-        break;
+    auto texts = gamescan::findStrings("ui_animlength");
+    if (texts.size() != 1) { logf("anim_length: the text ui_animlength stands %zu times in the game (expected once)", texts.size()); return false; }
+    std::vector<unsigned char*> reads;
+    for (unsigned char* q : gamescan::leaRefs(texts[0])) {   // lea r9,[text] (7) - lea r8,[length] (7) - mov ecx,<op> (5) - call [cfg] (ff 15)
+        if (q[0] != 0x4c || q[1] != 0x8d || q[2] != 0x0d) continue;
+        if (q[7] != 0x4c || q[8] != 0x8d || q[9] != 0x05) continue;
+        if (q[14] != 0xb9 || q[16] || q[17] || q[18] || q[19] != 0xff || q[20] != 0x15) continue;
+        reads.push_back(q);
     }
-    if (!pLength || !inImageData((unsigned char*)pModel) || !inImageData((unsigned char*)pClip)) return false;
+    if (reads.size() != 1) { logf("anim_length: %zu places read ui_animlength in the expected way (expected one)", reads.size()); return false; }
+    unsigned char* q = reads[0];
+    unsigned char* length = gamescan::rip(q + 10);
+    const int cfgOp = q[15];
+    std::vector<unsigned char*> mc;   // the model / clip load right before: same shape, operation = cfgOp + 0x54
+    for (unsigned char* m : gamescan::findAll("8b 15 ? ? ? ? 4c 8d 0d ? ? ? ? 4c 8d 05 ? ? ? ? b9 ? 00 00 00 ff 15", q - 0x200, q))
+        if (m[21] == cfgOp + 0x54) mc.push_back(m);
+    if (mc.size() != 1) { logf("anim_length: %zu model / clip loads (operation 0x%x) before the config read (expected one)", mc.size(), cfgOp + 0x54); return false; }
+    if (!inImageData(length)) return false;
+    unsigned char* m = mc[0];
+    pLength = (char*)length;
+    pModel = (char*)gamescan::rip(m + 2);
+    pClip = (char*)gamescan::rip(m + 16);
+    if (!inImageData((unsigned char*)pModel) || !inImageData((unsigned char*)pClip)) { pLength = nullptr; return false; }
     // the model registry: the static table pointer loaded right before code reads a model's clip count (+0x228) and clip records (+0x230)
     for (unsigned char* h : gamescan::findAll("28 02 00 00", nullptr, nullptr, 100000)) {
         bool entries = false;
@@ -125,7 +140,7 @@ void tick(bool& haveLease) {
     char* entry = nullptr;
     if (!current(model, clip, frames, entry)) return;
     if (!acquire(haveLease)) return;
-    if (!rd(pLength, old)) return;
+    if (!rd(pLength, old) || old < 0 || old > 600000) return;   // (the configured time in ms must be plausible before anything is written)
     const int ms = durationMs(frames, fps);
     if (old != ms) {
         if (!owned || old != written) previous = old;   // (a freshly loaded config value, not our last write)
