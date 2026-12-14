@@ -2,6 +2,9 @@
 
 All notable changes, newest first.
 
+## 1.0.5 - 2026-12-14
+- New module **Menu animation length** (`anim_length`, on by default; moved here from MXB-UI): the rider's animation in the 3D menus (main menu, bike selection ...) plays for a fixed time, the game's config value `ui_animlength`, whatever the animation holds - shorter clips froze at their end, longer ones were cut off and jumped back. The module reads the frame count of the clip that plays (the game's own model registry) and sets the length to `(frames - 1) / 30 FPS`, so the animation plays exactly once, start to end. Only one integer of the game is written (and put back when the module is switched off); no hooks; a game build whose code does not match is left alone. The frame rate can be set in `mxb_fixes.ini` (`[anim_length] fps=30`).
+
 ## 1.0.4 - 2026-12-12
 - Updates through MXB-UI: MXB-UI's update window offers this plugin's updates (its own signed package fixes-update(-preview).json; used from the next game start).
 

@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-#define MXB_FIXES_VERSION "1.0.4"
+#define MXB_FIXES_VERSION "1.0.5"
 
 void logf(const char* fmt, ...);
 
@@ -149,6 +149,7 @@ namespace arcread { void install(fx::Module&); void stats(char*, size_t); void c
 namespace archive_cache { void install(fx::Module&); void stats(char*, size_t); void toggled(bool on); void count(Counters&); }
 namespace mipfast { void install(fx::Module&); void stats(char*, size_t); void count(Counters&); }
 namespace splash { void install(fx::Module&); void toggled(bool on); }
+namespace animlength { void install(fx::Module&); void toggled(bool on); void stats(char*, size_t); void event(bool inEvent); }
 namespace stalls {
 void install(fx::Module&);
 void toggled(bool on);
