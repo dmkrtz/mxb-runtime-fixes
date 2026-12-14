@@ -27,6 +27,8 @@ fx::Module g_modules[] = {
     {"mip_threads", "Mip levels on all cores", "texture mip levels are computed on all CPU cores instead of one (loading)", true, mipfast::install,
      mipfast::stats, 7},
     {"splash", "No splash minimum time", "the start-up splash goes as soon as the game is ready (instead of at least 3 s)", true, splash::install, nullptr, 0},
+    {"anim_length", "Menu animation length", "the rider's animation in the 3D menus plays exactly once, start to end - the game's fixed ui_animlength froze or cut it", true, animlength::install,
+     animlength::stats, 0},
     {"stall_profiler", "Stall profiler", "diagnostics: writes every hang of 150 ms or more of the game's main thread to stalls.log", false, stalls::install,
      stalls::stats, 0},
     // crash fixes (from mxbfix, by pattern - fix_crash.cpp): written at the game's start, switching takes effect at the next start
@@ -267,6 +269,7 @@ void wireModules() {
     fx::module("ini_cache").toggled = ini::toggled;
     fx::module("archive_cache").toggled = archive_cache::toggled;
     fx::module("splash").toggled = splash::toggled;
+    fx::module("anim_length").toggled = animlength::toggled;
     fx::module("zlib").toggled = zlibfix::toggled;
     fx::module("stall_profiler").toggled = stalls::toggled;
     fx::module("crash_ground_nan").toggled = [](bool on) { crashfix::toggled(fx::module("crash_ground_nan"), on); };
@@ -357,9 +360,10 @@ EXPORT void Shutdown() {
 EXPORT void EventInit(void* p, int size) {   // a track with a bike was loaded: named in loads.log
     if (!g_started || !p || size < (int)sizeof(SPluginsBikeEvent_t)) return;
     const auto* e = (const SPluginsBikeEvent_t*)p;
+    animlength::event(true);   // (a track: no menu animation to follow)
     loadlog::event(e->m_szTrackName, e->m_szBikeName);
 }
-EXPORT void EventDeinit() {}
+EXPORT void EventDeinit() { if (g_started) animlength::event(false); }
 EXPORT void RunInit(void*, int) {}
 EXPORT void RunDeinit() {}
 EXPORT void RunStart() {}
