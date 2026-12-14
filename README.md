@@ -40,21 +40,40 @@ The patterns were made from the game's build **beta21g** (Steam and standalone) 
 
 ## Safety
 
-The game's code is changed in memory only; no game file is touched.
+The game's code is changed in memory only; no game file is touched. Where the changes are, how they are found and what is checked:
 
-- **Compared with the game.** For its first calls every replacement runs next to the game's own function and the results are
-  compared byte for byte; the game's result is the one used (not compared: the INI cache's 200 ms file time - a
-  shortcut, not a result - and archive reads above 16 MB, which only the first smaller reads vouch for). Any difference switches the module back to the game's own code
-  for good, and the log says so. When every comparison passed, the game build is noted (`[verified]` in the config) and later
-  starts compare only a few calls.
+- **Found by pattern, exactly once.** Every spot is found by a byte pattern in the game's program (with wildcards). It must match
+  **exactly once**; if it is not found, found twice, or another plugin already put a jump there, the spot is left alone and the log says why.
+- **Compared with the game** (the function replacements: INI cache, checksum, zlib, archive reading, archive cache, mip levels). For
+  its first calls every replacement runs next to the game's own function and the results are compared byte for byte; the game's result is
+  the one used (not compared: the INI cache's 200 ms file time - a shortcut, not a result - and archive reads above 16 MB, which only
+  the first smaller reads vouch for). Any difference switches the module back to the game's own code for good, and the log says so.
+  When every comparison passed, the game build is noted (`[verified]` in the config) and later starts compare only a few calls.
+- **Not compared, checked another way.** The splash fix writes only if the five bytes there are exactly the expected ones. The crash
+  fixes check **all** their spots first and write them together or not at all (rolled back if one fails), only at game start. The menu animation
+  length writes one number (the config value `ui_animlength`) into the game's memory, only in the menus (never in an event) and only
+  when the value and the model data look plausible.
+- **Nothing that matters online.** No fix touches the game's network code, lap times or timing. The two fixes inside the physics
+  (`crash_ground_nan`, `crash_fence_nan`) are **off** and labelled "possible gameplay change". The plugin tells the game it
+  needs no telemetry (rate 3, the lowest).
+- **Two things that reach further than the fixes themselves:** with the INI cache or the stall profiler on, Windows' `CreateFile` is hooked for the
+  whole game process (it only watches which files are opened and answers cache questions - every call is passed on); the stall profiler
+  (off) briefly suspends the game's main thread every 15 ms while it hangs, to see where it is.
+- **Without MXB-UI** the plugin has a small menu of its own (F7). While it is open it takes the keyboard and the mouse away from the
+  game **and from other plugins** (it subclasses the game window and answers `GetAsyncKeyState` / `GetKeyState` / the DirectInput mouse with "nothing
+  pressed"); with MXB-UI the settings are shown there and none of this happens.
 - **Switching** takes effect at once: a switched-off module's hooks pass every call straight on to the game's own code (they are
-  not removed, so another plugin's hook on the same function stays intact). The crash fixes take effect at the next game start.
+  not removed, so another plugin's hook on the same function stays intact). The crash fixes take effect at the next game start and stay
+  active until the game ends, also when switched off in between.
 - The plugin is not reloaded while the game runs: a new version is used from the next game start.
+- **Updates** come only through MXB-UI's update window (signed, SHA-256 and ECDSA P-256 checked by MXB-UI); this plugin never connects to the internet.
 
 ## Files
 
-`plugins\mxb_fixes\` holds the config (`mxb_fixes.ini`), the log (`mxb_fixes.log`, new at every game start) and `loads.log`
-(one line per load: how long, the track and bike, what the fixes did). To uninstall, delete `mxb_fixes.dlo` and that folder.
+`plugins\mxb_fixes\` holds the config (`mxb_fixes.ini`), the log (`mxb_fixes.log`, new at every game start), `loads.log`
+(one line per load: how long, the track and bike, what the fixes did; trimmed above 1 MB) and, with the stall profiler on, `stalls.log`
+(every hang with the game files that were open - **these can contain your Windows user name in their paths**; moved aside above 2 MB).
+Nothing is sent anywhere. To uninstall, delete `mxb_fixes.dlo` and that folder.
 
 ## Build
 
