@@ -15,12 +15,12 @@ Every fix finds its place in the game's code by a **pattern of bytes** (with the
 open), not by a fixed address. The patterns cover what makes the code slow or faulty - for example the two divisions per byte
 of the checksum. So a fix does nothing when:
 
-- the place is **not there exactly once** ("not in this game build - left alone"): the game changed it, maybe fixed it itself (one exception, the menu animation length: see below);
+- the place is **not there exactly once** ("not in this game build - left alone"): the game changed it, maybe fixed it itself ;
 - **another plugin hooked it** first ("hooked by ... - left alone");
 - it is **fixed already** - by [mxbfix](https://github.com/xAmped/mxbfix) (its fixes are left to it when `mxbfix.dlo` is in the
   plugins folder), by another plugin or by the game ("fixed by ...").
 
-The patterns were made from the game's build **beta21g**. All of them match exactly once in the Steam game; in the **standalone** game the menu animation length does not find its place (the standalone uses another internal command number than Steam) and **stays off** there - everything else matches in both.
+The patterns were made from the game's build **beta21g** and match exactly once in the Steam game and in the standalone game.
 
 ## The fixes
 
@@ -51,8 +51,9 @@ The game's code is changed in memory only; no game file is touched. Where the ch
   When every comparison passed, the game build is noted (`[verified]` in the config) and later starts compare only a few calls.
 - **Not compared, checked another way.** The splash fix writes only if the five bytes there are exactly the expected ones. The crash
   fixes check **all** their spots first and write them together or not at all (rolled back if one fails), only at game start. The menu animation
-  length is the loosest of all: it finds the game's config value `ui_animlength` by the **text** "ui_animlength" in the game's data (the first plausible hit, not "exactly once") and writes that one number,
-  only in the menus (never in an event) and only when the value and the model data look plausible - it does not compare bytes at the target.
+  length finds the game's config value `ui_animlength` through the code that reads it: the text must stand once in the game, exactly one code place must load it in the expected way,
+  and exactly one model / clip load with the matching operation number must stand right before it (the numbers differ between Steam and standalone by the same amount - that difference is checked, too). It then
+  writes that one number, only in the menus (never in an event) and only while the configured time and the model data look plausible; it does not compare bytes at the target (it is data, not code), and puts the old value back.
 - **Nothing that matters online.** No fix touches the game's network code, lap times or timing. The two fixes inside the physics
   (`crash_ground_nan`, `crash_fence_nan`) are **off** and labelled "possible gameplay change". The plugin tells the game it
   needs no telemetry (rate 3, the lowest).
@@ -71,7 +72,7 @@ The game's code is changed in memory only; no game file is touched. Where the ch
 
 ## Files
 
-`plugins\mxb_fixes\` holds the config (`mxb_fixes.ini`), the log (`mxb_fixes.log`, new at every game start), `loads.log`
+`plugins\mxb_fixes\` (when the game folder is not writable - e.g. in `C:\Program Files` without administrator rights - `%LOCALAPPDATA%\MXBRuntimeFixes\` instead) holds the config (`mxb_fixes.ini`), the log (`mxb_fixes.log`, new at every game start), `loads.log`
 (one line per load: how long, the track and bike, what the fixes did; trimmed above 1 MB) and, with the stall profiler on, `stalls.log`
 (every hang with the game files that were open - **these can contain your Windows user name in their paths**; moved aside above 2 MB).
 Nothing is sent anywhere. To uninstall, delete `mxb_fixes.dlo` (and a `mxb_fixes.dlo.old` an update may have left) and that folder - or use `Uninstall MXB-UI.exe` (it asks whether MXB Runtime Fixes goes, too).

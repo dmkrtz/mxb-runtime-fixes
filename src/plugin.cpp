@@ -14,7 +14,7 @@
 #define EXPORT extern "C" __declspec(dllexport)
 
 namespace {
-std::string g_dataDir, g_configIni, g_buildKey;
+std::string g_dataDir, g_pluginsDir, g_configIni, g_buildKey;
 
 fx::Module g_modules[] = {
     {"ini_cache", "INI cache", "INI files are parsed once instead of re-read for every value (Best laps, menus)", true, ini::install, ini::stats, 1},
@@ -97,7 +97,7 @@ std::string moduleAt(const void* p) {
 // loaded, or in the plugins folder (the game loads the plugins in name order: mxbfix.dlo comes after mxb_fixes.dlo)
 std::string knownFixPlugin() {
     static const char* const kKnown[] = {"mxbfix.dlo"};
-    const std::string plugins = g_dataDir.substr(0, g_dataDir.find_last_of("\\/"));
+    const std::string& plugins = g_pluginsDir;
     for (const char* k : kKnown)
         if (GetModuleHandleA(k) || GetFileAttributesA((plugins + "\\" + k).c_str()) != INVALID_FILE_ATTRIBUTES) return k;
     return "";
@@ -297,9 +297,22 @@ EXPORT int Startup(char* /*szSavePath*/) {
     GetModuleFileNameA(self, path, MAX_PATH);
     std::string dir(path);
     dir = dir.substr(0, dir.find_last_of("\\/"));
+    g_pluginsDir = dir;
     g_dataDir = dir + "\\mxb_fixes";
-    g_configIni = g_dataDir + "\\mxb_fixes.ini";
     CreateDirectoryA(g_dataDir.c_str(), nullptr);
+    {   // the plugins folder of a game in C:\Program Files is not writable for a game that does not run as administrator: config and logs go to
+        // %LOCALAPPDATA%\MXBRuntimeFixes then (else they would silently never be saved)
+        const std::string probe = g_dataDir + "\\.write-test";
+        if (FILE* t = fopen(probe.c_str(), "wb")) { fclose(t); remove(probe.c_str()); }
+        else {
+            char la[MAX_PATH] = "";
+            if (GetEnvironmentVariableA("LOCALAPPDATA", la, MAX_PATH)) {
+                g_dataDir = std::string(la) + "\\MXBRuntimeFixes";
+                CreateDirectoryA(g_dataDir.c_str(), nullptr);
+            }
+        }
+    }
+    g_configIni = g_dataDir + "\\mxb_fixes.ini";
     g_log = fopen((g_dataDir + "\\mxb_fixes.log").c_str(), "w");
     g_buildKey = makeBuildKey();
     logf("MXB Runtime Fixes %s starting - game build %s", MXB_FIXES_VERSION, g_buildKey.c_str());
