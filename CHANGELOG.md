@@ -2,6 +2,9 @@
 
 All notable changes, newest first.
 
+## 1.0.10 - 2026-12-15
+- **Own translations**: the plugin brings its texts in German, French, Spanish, Italian, Portuguese, Russian and Finnish itself - MXB-UI 1.1.0 and newer shows its settings pages in the interface language.
+
 ## 1.0.9 - 2026-12-14
 - **Own update channel**: updates come from its own releases, signed with its own key.
 - Author shown as insane / dmkrtz.
