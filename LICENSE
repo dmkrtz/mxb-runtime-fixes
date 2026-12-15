@@ -4,7 +4,7 @@ Copyright (c) 2026 dmkrtz. All rights reserved, except as granted below.
 
 "The software" means the source code in this repository and the official releases of MXB Runtime Fixes published by dmkrtz.
 "Official releases" are the files dmkrtz publishes on https://github.com/dmkrtz/mxb-runtime-fixes/releases or
-https://github.com/dmkrtz/mxb-ui/releases, or delivers through MXB-UI's own signed update.
+https://github.com/dmkrtz/mxb-ui/releases, or delivers through MXB Runtime Fixes' own signed update or MXB-UI's.
 
 1. Read, analyse and review. You may view and read the source code, and analyse the software by any means - by hand or
    with tools, including security reviews, automated scanning, comparing it with the official releases, disassembling or
