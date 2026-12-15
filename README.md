@@ -5,8 +5,10 @@ replaces a slow routine of the game with a faster one that gives the same result
 exact spot where the faulty code is. Two of the crash fixes sit inside the physics; they are listed apart as **possible
 gameplay changes**, are off by default and only run if you switch them on.
 
-One file, `mxb_fixes.dlo`, in the game's `plugins` folder. It comes with [MXB-UI](https://github.com/dmkrtz/mxb-ui) and is
-updated with it; its settings are in the game's **Settings > Plugins > MXB Runtime Fixes** (MXB-UI). Without MXB-UI the plugin
+One file, `mxb_fixes.dlo`, in the game's `plugins` folder (its notices in `plugins\mxb_fixes\licenses`). Its own download: the ZIP or
+`MXB-Runtime-Fixes-Setup.exe` (MXB-UI is an option there; MXB-UI's setup offers this plugin as an option, too). Updates come through
+[MXB-UI](https://github.com/dmkrtz/mxb-ui)'s update window from this repository's own channel; its settings are in the game's
+**Settings > Plugins > MXB Runtime Fixes** (MXB-UI). Without MXB-UI the plugin
 has a small menu of its own (**F7**).
 
 ## Only where it is needed

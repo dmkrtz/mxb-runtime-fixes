@@ -35,6 +35,10 @@
  *
  * ---- Description (Publish), UTF-8 JSON -----------------------------------------------------------------------------
  * {
+ *   "lang": { "de": { "English text": "Deutsch" } },   // optional: translations of your own texts for the interface language MXB-UI
+ *                                                // told you (event {"type":"lang","code":"de"}) - the English text is the key,
+ *                                                // "{0}" a placeholder; send it once. Or ship lang\<code>.json in your data
+ *                                                // folder and send nothing (documentation: "Translations")
  *   "pages": [                                   // the plugin's pages (left list), in order
  *     { "id": "general", "label": "General", "group": "Basics",   // group: optional heading in the list
  *       "items": [ ... ] },                      // items: optional - see "page" below
