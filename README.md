@@ -81,7 +81,7 @@ The game's code is changed in memory only; no game file is touched. Where the ch
 `plugins\mxb_fixes\` (when the game folder is not writable - e.g. in `C:\Program Files` without administrator rights - `%LOCALAPPDATA%\MXBRuntimeFixes\` instead) holds the config (`mxb_fixes.ini`), the log (`mxb_fixes.log`, new at every game start), `loads.log`
 (one line per load: how long, the track and bike, what the fixes did; trimmed above 1 MB) and, with the stall profiler on, `stalls.log`
 (every hang with the game files that were open - **these can contain your Windows user name in their paths**; moved aside above 2 MB).
-Nothing is sent anywhere. To uninstall, delete `mxb_fixes.dlo` (and a `mxb_fixes.dlo.old` an update may have left) and that folder - or use `Uninstall MXB-UI.exe` (it asks whether MXB Runtime Fixes goes, too).
+Nothing is sent anywhere. To uninstall, delete `mxb_fixes.dlo` (and a `mxb_fixes.dlo.old` an update may have left) and that folder - or use the uninstaller of the setup you installed it with: `Uninstall MXB Runtime Fixes.exe`, or `Uninstall MXB-UI.exe` (it asks whether MXB Runtime Fixes goes, too).
 
 ## Build
 
