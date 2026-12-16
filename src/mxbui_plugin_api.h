@@ -159,7 +159,8 @@ typedef struct MXBUI_PluginInfo {
    A plugin that exports MXBUI_UpdateInfo is updated by MXB-UI: at every update check MXB-UI reads the text, fetches the
    plugin's update description, checks its signature, and offers the update in the same window as its own - the player ticks
    what to install ("Install selected" / "Later" / "Skip these versions"; Settings > Interface > Updates: channel Stable /
-   Preview for all). MXB-UI then downloads the ZIP, checks its SHA-256 and copies its top-level entries into the game's
+   Preview for all; since MXB-UI 1.1.3 "Plugin Updates" lets the player choose the channel for each plugin - a plugin without
+   a "preview" address shows "Stable only" there). MXB-UI then downloads the ZIP, checks its SHA-256 and copies its top-level entries into the game's
    plugins folder - only the names listed in "files" (not mxb_htmlui*), never through a junction. A file the game has loaded
    (your .dlo) is renamed to <name>.old and the new one is used from the next game start (the player is told).
      MXBUI_UPDATE_INFO("{\"id\":\"myplugin\",\"name\":\"My Plugin\",\"version\":\"1.2.0\","
