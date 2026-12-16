@@ -39,7 +39,7 @@ try {
         $assets = @($zipName, 'MXB-Runtime-Fixes-Setup.exe', 'SHA256SUMS.txt') | ForEach-Object { Join-Path $tmp $_ }; $flags = @('--latest')
     }
     $nf = Join-Path $tmp 'notes.md'
-    $text = if ($Notes) { $Notes } elseif ($Channel -eq 'preview') { "Preview $Version: the plugin ZIP for manual installation (copy the plugins folder into the game folder)." } else { "MXB Runtime Fixes $Version." }
+    $text = if ($Notes) { $Notes } elseif ($Channel -eq 'preview') { "Preview ${Version}: the plugin ZIP for manual installation (copy the plugins folder into the game folder)." } else { "MXB Runtime Fixes ${Version}." }
     Set-Content $nf $text -Encoding utf8
     if ($DryRun) { "DRY RUN $tag ($Channel) on $Repo - would upload:"; $assets | ForEach-Object { '  ' + (Split-Path $_ -Leaf) + '  (' + (Get-Item $_).Length + ' bytes)' }; return }
     $tags = @(gh release list --repo $Repo --limit 200 --json tagName --jq '.[].tagName')
