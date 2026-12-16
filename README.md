@@ -75,6 +75,7 @@ The game's code is changed in memory only; no game file is touched. Where the ch
   (`https://github.com/dmkrtz/mxb-runtime-fixes/releases/download/updates/fixes-update(-preview).json`), signed with the plugin's
   **own** key - its public key is compiled in (`MXBUI_UPDATE_INFO` in `src/ui.cpp`). 1.0.8 and older still look at MXB-UI's
   release `updates` (MXB-UI's key), which offers them the same version.
+  Since MXB-UI 1.1.3 (Preview) the channel (Stable / Preview) can be chosen for this plugin alone: Settings > Interface > Updates > **Plugin Updates**.
 
 ## Files
 
