@@ -7,7 +7,7 @@
   tools\Publish-Site.ps1 does that. Nothing else is ever uploaded to a preview (no setup, no SDK, no checksums).
 .EXAMPLE
   .\tools\Publish-Release.ps1 -Channel preview -Version 1.0.29 -Zip C:\path\plugin.zip
-  .\tools\Publish-Release.ps1 -Channel stable  -Version 1.0.29 -Zip C:\path\plugin.zip -Setup C:\path$setup
+  .\tools\Publish-Release.ps1 -Channel stable  -Version 1.0.29 -Zip C:\path\plugin.zip -Setup C:\path\MXB-Runtime-Fixes-Setup.exe
 #>
 param(
     [Parameter(Mandatory)][ValidateSet('preview', 'stable')][string]$Channel,
