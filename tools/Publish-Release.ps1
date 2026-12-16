@@ -15,7 +15,8 @@ param(
     [Parameter(Mandatory)][string]$Zip,
     [string]$Setup = '',
     [string]$Repo = 'dmkrtz/mxb-runtime-fixes',
-    [string]$Notes = ''
+    [string]$Notes = '',
+    [switch]$DryRun    # only check and show what would be uploaded - no release is created
 )
 Set-StrictMode -Version Latest; $ErrorActionPreference = 'Stop'
 if ($Version -notmatch '^\d+(\.\d+)+$') { throw "Version '$Version' is not like 1.0.29" }
@@ -40,6 +41,7 @@ try {
     $nf = Join-Path $tmp 'notes.md'
     $text = if ($Notes) { $Notes } elseif ($Channel -eq 'preview') { "Preview $Version: the plugin ZIP for manual installation (copy the plugins folder into the game folder)." } else { "MXB Runtime Fixes $Version." }
     Set-Content $nf $text -Encoding utf8
+    if ($DryRun) { "DRY RUN $tag ($Channel) on $Repo - would upload:"; $assets | ForEach-Object { '  ' + (Split-Path $_ -Leaf) + '  (' + (Get-Item $_).Length + ' bytes)' }; return }
     $tags = @(gh release list --repo $Repo --limit 200 --json tagName --jq '.[].tagName')
     if ($tags -contains $tag) { gh release upload $tag --repo $Repo --clobber @assets }
     else { gh release create $tag --repo $Repo --title "MXB Runtime Fixes $Version$(if ($Channel -eq 'preview') { ' (Preview)' })" --notes-file $nf @flags @assets }
