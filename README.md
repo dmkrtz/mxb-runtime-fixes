@@ -81,6 +81,16 @@ The game's code is changed in memory only; no game file is touched. Where the ch
   release `updates` (MXB-UI's key), which offers them the same version.
   Since MXB-UI 1.1.3 the channel (Stable / Preview) can be chosen for this plugin alone: Settings > Interface > Updates > **Plugin Updates**.
 
+## Updates
+
+Runtime Fixes updates through its own channel, independent of MXB-UI and of every other plugin: the release [`updates`](https://github.com/dmkrtz/mxb-runtime-fixes/releases/tag/updates) of this repository.
+
+- Stable: <https://github.com/dmkrtz/mxb-runtime-fixes/releases/download/updates/fixes-update.json>
+- Preview: <https://github.com/dmkrtz/mxb-runtime-fixes/releases/download/updates/fixes-update-preview.json>
+
+Each description is signed (`.sig`) with the plugin's own key; the public key and both addresses are compiled in (`MXBUI_UPDATE_INFO`, `src/ui.cpp`). MXB-UI's update window reads them (channel per plugin: Settings > Interface > Updates). The current versions are the `version` in the two files (2026-12-18: Stable 1.0.10, Preview 1.0.11).
+Publishing: `tools\Publish-Update.ps1 -Channel preview|stable -Zip <update zip>` (signs, checks the signature against the compiled-in key, uploads; deletes nothing). Version 1.0.8 and older still look at MXB-UI's release `updates` (frozen bridge).
+
 ## Files
 
 `plugins\mxb_fixes\` (when the game folder is not writable - e.g. in `C:\Program Files` without administrator rights - `%LOCALAPPDATA%\MXBRuntimeFixes\` instead) holds the config (`mxb_fixes.ini`), the log (`mxb_fixes.log`, new at every game start), `loads.log`
