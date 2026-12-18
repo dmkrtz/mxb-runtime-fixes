@@ -13,7 +13,9 @@
 // The fixes are written at the game's start and stay until the game ends: switching one takes effect at the next game start.
 //
 // Which mxbfix fix each module is (the same names): ground-nan-guard, gate-vertex-pointer, fence-contact-nan, trainer-series-lookup,
-// trainer-cleanup-reset.
+// trainer-cleanup-reset. crash_tyre_lookup is not from mxbfix (found in MXB-UI issue #30, same kind as trainer-series-lookup).
+// The two crashes that need a check in front of a game function (a pointer passed as an index; a texture without pixels) are
+// hooks, not patches: fix_crash_guard.cpp.
 #include "common.h"
 
 #include <cstdint>
@@ -185,6 +187,37 @@ Found trainerCleanupReset() {
     return f;
 }
 
+// tyre-lookup-default (crash while loading a bike model, msvcrt sprintf called from 21g +0x41b78 - MXB-UI issue #30): the game looks a tyre
+// type up by name in its table of tyres; when the name is not there the loop ends and the index is taken from a stack variable
+// that nothing has written yet ("mov ebp,[rsp+0xb8]" - the variable is only written much later, as the out value of a config read).
+// Its leftover value is used as an index into the 0x608-byte tyre records: the file name of the bike model's tyre
+// ("%styres\%s\gfx.cfg") is then read from far outside the table and the C runtime crashes. The three places that take the
+// stack variable load 0 instead (the first tyre type): xor ebp,ebp + a 5-byte nop (the same 7 bytes). Only a lookup that FAILED
+// reads the variable, so a tyre type that is found is not touched.
+Found tyreLookupDefault() {
+    Found f;
+    // cmp [tyre count],ebx ; mov ebp,ebx ; jle ; the name loop (strcmp over the 0x608-byte records) ; not found: mov ebp,[rsp+0xb8] ; ... twice,
+    // and the empty table's own "mov ebp,[rsp+0xb8]"
+    const char* orig =
+        "39 1d ?? ?? ?? ?? 8b eb 7e 74 48 63 cd 48 8d 94 24 40 06 00 00 48 69 c9 08 06 00 00 48 03 0d ?? ?? ?? ?? e8 ?? ?? ?? ?? 85 c0 74 59 ff c5 "
+        "3b 2d ?? ?? ?? ?? 7c d4 8b ac 24 b8 00 00 00 eb 46 39 1d ?? ?? ?? ?? 8b eb 7e 35 90 48 63 cd 48 8d 15 ?? ?? ?? ?? 48 69 c9 08 06 00 00 "
+        "48 03 0d ?? ?? ?? ?? e8 ?? ?? ?? ?? 85 c0 74 1a ff c5 3b 2d ?? ?? ?? ?? 7c d5 8b ac 24 b8 00 00 00 eb 07 8b ac 24 b8 00 00 00";
+    const char* done =
+        "39 1d ?? ?? ?? ?? 8b eb 7e 74 48 63 cd 48 8d 94 24 40 06 00 00 48 69 c9 08 06 00 00 48 03 0d ?? ?? ?? ?? e8 ?? ?? ?? ?? 85 c0 74 59 ff c5 "
+        "3b 2d ?? ?? ?? ?? 7c d4 31 ed 0f 1f 44 00 00 eb 46 39 1d ?? ?? ?? ?? 8b eb 7e 35 90 48 63 cd 48 8d 15 ?? ?? ?? ?? 48 69 c9 08 06 00 00 "
+        "48 03 0d ?? ?? ?? ?? e8 ?? ?? ?? ?? 85 c0 74 1a ff c5 3b 2d ?? ?? ?? ?? 7c d5 31 ed 0f 1f 44 00 00 eb 07 31 ed 0f 1f 44 00 00";
+    uint8_t* at = fx::findUnique(orig);
+    if (!at) {
+        if (fx::findUnique(done)) f.fixedAlready = true; else f.why = "not found exactly once in this game build";
+        return f;
+    }
+    for (int off : {0x36, 0x75, 0x7e})
+        if (!matchAt(at + off, "8b ac 24 b8 00 00 00")) { f.why = "a spot differs in this game build"; return f; }
+    const std::vector<uint8_t> zero = bytesOf("31 ed 0f 1f 44 00 00");   // xor ebp,ebp ; nop dword [rax+rax+0]
+    f.spans = {{at + 0x36, zero}, {at + 0x75, zero}, {at + 0x7e, zero}};
+    return f;
+}
+
 struct Fix { const char* id; Found (*find)(); std::vector<Span> spans; bool written = false; };
 Fix g_fixes[] = {
     {"crash_ground_nan", groundNanGuard},
@@ -192,6 +225,7 @@ Fix g_fixes[] = {
     {"crash_fence_nan", fenceContactNan},
     {"crash_trainer_series", trainerSeriesLookup},
     {"crash_trainer_cleanup", trainerCleanupReset},
+    {"crash_tyre_lookup", tyreLookupDefault},
 };
 Fix* fixOf(const fx::Module& m) {
     for (Fix& f : g_fixes) if (!strcmp(f.id, m.id)) return &f;
@@ -238,5 +272,6 @@ void toggled(fx::Module& m, bool on) {
     if (!f->written) fx::fail(m, "could not write");
 }
 bool written(const fx::Module& m) { const Fix* f = fixOf(m); return f && f->written; }
+bool owns(const fx::Module& m) { return fixOf(m) != nullptr; }
 void startupDone() { g_startup = false; }
 }  // namespace crashfix
