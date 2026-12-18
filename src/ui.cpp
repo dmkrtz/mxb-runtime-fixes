@@ -52,7 +52,7 @@ std::string state(const fx::Module& m) {
     case fx::kHookFailed: return "could not hook - off";
     default: break;
     }
-    if (isCrash(m)) {
+    if (isCrash(m) && crashfix::owns(m)) {   // (a patch written at the game's start; the crash guards are hooks, they switch at once)
         const bool w = crashfix::written(m);
         if (w && m.running) return "active";
         if (w) return "active until the game ends - off from the next start";
@@ -86,7 +86,7 @@ std::string describe() {
         const fx::Module& m = fx::modules()[i];
         if (!strcmp(m.id, "stall_profiler")) continue;
         ++all;
-        if (m.running || (isCrash(m) && crashfix::written(m))) ++on;
+        if (m.running || (isCrash(m) && crashfix::owns(m) && crashfix::written(m))) ++on;
     }
     std::string j = "{\"pages\":[";
     // ---- Loading and menus

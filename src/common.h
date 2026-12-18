@@ -170,5 +170,6 @@ int lastMs();                                    // the last / the longest load 
 int longestMs();
 }
 namespace overlay { bool install(bool menu); void uninstall(); bool detached(); }
-namespace crashfix { void install(fx::Module&); void toggled(fx::Module&, bool on); bool written(const fx::Module&); void startupDone(); }
+namespace crashfix { void install(fx::Module&); void toggled(fx::Module&, bool on); bool written(const fx::Module&); bool owns(const fx::Module&); void startupDone(); }
+namespace crashguard { void installJoin(fx::Module&); void installTexture(fx::Module&); void stats(char*, size_t); }
 namespace ui { bool start(); void publish(); void tick(); void stop(); }   // the settings in MXB-UI (Settings > Plugins), if MXB-UI is there
