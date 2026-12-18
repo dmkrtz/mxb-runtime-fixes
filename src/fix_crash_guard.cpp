@@ -7,13 +7,15 @@
 //    record N*0x4334 lies terabytes away from the table: the crash - but only when the server's class text names a class that is
 //    installed, which is why it seemed random. The check is answered "not allowed" (1) for an index that cannot be a bike of the table (negative,
 //    65536 or more, or its record not readable); the game then opens its bike selection page, as it does when the bike is not
-//    allowed. Every ordinary call has a bike index and is passed on untouched. Nothing of the network code or the physics.
+//    allowed (with both class texts empty the game answers "allowed" itself, before it reads the index: so does the guard).
+//    Every ordinary call has a bike index and is passed on untouched. Nothing of the network code or the physics.
 //
 //  crash_texture_null  (MXB-UI issue #20, mxbikes.exe+0x256170 reading 0x2000 while the game starts)
 //    The game's mip level builder (exe+0x230580: uploads a texture and builds its smaller versions from the pixel data) never
 //    checks the pixel pointer (its 5th argument); a texture whose pixels are missing (a failed allocation or decoding, or a plugin
 //    that calls it without data) makes the first averaging loop read from address 0 + one row. Without pixels there is nothing to build:
-//    the call returns 0 and the texture stays as it was (empty). Only a call with a NULL pointer is changed (it would crash).
+//    the call returns 0 and the texture stays as it was (empty). Only a call with a NULL pointer for a texture larger than 1x1 is changed
+//    (the game builds no levels for 1x1, and a size of 0 or less ends the function before the loop).
 //
 // Both find their function by its first bytes (exactly once - not found, found twice or already hooked by another plugin: left alone).
 #include "common.h"
@@ -41,8 +43,11 @@ int hBikeCheck(int bike, const char* classes, const char* extra) {
             ok = t && fx::readable(t + (size_t)bike * 0x4334, 0x4334);
         }
         if (!ok) {
-            if (++g_nJoinGuard <= 3) logf("crash_join_bike: bike index %d is not in the bike table - answered 'not allowed' (the game would have crashed)", bike);
-            return 1;
+            // what the game itself answers without ever reading the index: nothing to check (both texts empty) = 0 "allowed";
+            // else (a text names a class) = 1 "not allowed" - the game would have crashed on the first class it knows
+            const bool nothing = (!classes || !*classes) && (!extra || !*extra);
+            if (++g_nJoinGuard <= 3) logf("crash_join_bike: bike index %d is not in the bike table - answered '%s' (the game would have crashed)", bike, nothing ? "allowed" : "not allowed");
+            return nothing ? 0 : 1;
         }
     }
     return oBike(bike, classes, extra);
@@ -55,7 +60,8 @@ TexFn oTex = nullptr;
 int hTexture(uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t data, uint64_t a6, uint64_t a7, uint64_t a8, uint64_t a9, uint64_t a10,
              uint64_t a11, uint64_t a12) {
     life::Inside in;
-    if (data < 0x10000 && g_mTex && !g_mTex->off) {
+    const int w = (int)(uint32_t)a3, h = (int)(uint32_t)a4;
+    if (data < 0x10000 && w > 0 && h > 0 && (w > 1 || h > 1) && g_mTex && !g_mTex->off) {
         if (++g_nTexGuard <= 3) logf("crash_texture_null: a texture without pixel data (%llux%llu) - no mip levels built (the game would have crashed)", (unsigned long long)(a3 & 0xffffffff), (unsigned long long)(a4 & 0xffffffff));
         return 0;
     }

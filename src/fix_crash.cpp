@@ -218,14 +218,14 @@ Found tyreLookupDefault() {
     return f;
 }
 
-struct Fix { const char* id; Found (*find)(); std::vector<Span> spans; bool written = false; };
+struct Fix { const char* id; Found (*find)(); std::vector<Span> spans; bool written = false; bool ownFix = false; };   // ownFix: not one of mxbfix's fixes
 Fix g_fixes[] = {
     {"crash_ground_nan", groundNanGuard},
     {"crash_gate_vertex", gateVertexPointer},
     {"crash_fence_nan", fenceContactNan},
     {"crash_trainer_series", trainerSeriesLookup},
     {"crash_trainer_cleanup", trainerCleanupReset},
-    {"crash_tyre_lookup", tyreLookupDefault},
+    {"crash_tyre_lookup", tyreLookupDefault, {}, false, true},
 };
 Fix* fixOf(const fx::Module& m) {
     for (Fix& f : g_fixes) if (!strcmp(f.id, m.id)) return &f;
@@ -239,7 +239,7 @@ void install(fx::Module& m) {
     if (!f) return;
     m.nextStart = true;
     // mxbfix.dlo in the plugins folder: these are its fixes - it loads after this plugin and writes them itself
-    const std::string other = fx::knownFixPlugin();
+    const std::string other = f->ownFix ? std::string() : fx::knownFixPlugin();
     if (!other.empty()) {
         m.state = fx::kAlreadyFixed;
         strncpy(m.who, other.c_str(), sizeof m.who - 1);
