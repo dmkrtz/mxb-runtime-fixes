@@ -42,7 +42,7 @@ if (-not $Notes) {
     $lines = [IO.File]::ReadAllLines((Join-Path $root 'CHANGELOG.md'), [Text.Encoding]::UTF8)
     $at = -1; for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match ('^## ' + [regex]::Escape($Version) + '(\s|$)')) { $at = $i; break } }
     if ($at -lt 0) { throw "CHANGELOG.md has no section for $Version - write it first (or pass -Notes)" }
-    $pts = @(); for ($i = $at + 1; $i -lt $lines.Count -and $lines[$i] -notmatch '^#'; $i++) { if ($lines[$i] -match '^- (.+)$') { $pts += ($Matches[1] -replace '\*\*', '' -replace '`', '').Trim() } }
+    $pts = @(); for ($i = $at + 1; $i -lt $lines.Count -and $lines[$i] -notmatch '^#'; $i++) { if ($lines[$i] -match '^\s*- (.+)$') { $pts += ($Matches[1] -replace '\*\*', '' -replace '`', '').Trim() } }
     if (-not $pts) { throw "CHANGELOG.md: the section $Version has no points" }
     $Notes = $pts -join "`n"
 }
