@@ -218,6 +218,27 @@ Found tyreLookupDefault() {
     return f;
 }
 
+// anim-phase-nan (crash while riding, MXB-UI issue #36, quatDot in the animation blend, 21g +0x268700): the game's "set animation phase"
+// clamps the phase to 0..1 with comiss + jbe, which is also taken for NaN, so a NaN phase is stored. The animation update then turns
+// (keys-1)*phase into an index with cvttss2si (NaN gives INT_MIN) and reads the key table 0x1c * INT_MIN bytes away. The first clamp
+// becomes comiss phase,0 + jae: NaN falls to the "set 0" branch like a negative phase; every ordinary phase is unchanged.
+Found animPhaseNan() {
+    Found f;
+    const char* head = "40 53 48 83 ec 30 48 63 da 8b d1 48 8b 0d ?? ?? ?? ?? 0f 29 74 24 20 0f 28 f2 e8 ?? ?? ?? ?? 4c 8b d8 48 85 c0 75 10 b8 01 00 00 00 "
+                       "0f 28 74 24 20 48 83 c4 30 5b c3 8b 80 28 02 00 00 83 f8 01 7c e5 83 fb 01 7c e0 3b d8 7f dc 49 8b 83 30 02 00 00 0f 57 c0 48 8b cb "
+                       "48 69 c9 98 00 00 00 f3 0f 11 74 08 ec 49 8b 83 30 02 00 00 ";
+    const std::string orig = std::string(head) + "0f 2f 44 08 ec 76 08 c7 44 08 ec 00 00 00 00 49 8b 83 30 02 00 00 f3 0f 10 44 08 ec 0f 2f 05 ?? ?? ?? ?? 76 08";
+    const std::string done = std::string(head) + "0f 2f f0 66 90 73 08 c7 44 08 ec 00 00 00 00 49 8b 83 30 02 00 00 f3 0f 10 44 08 ec 0f 2f 05 ?? ?? ?? ?? 76 08";
+    uint8_t* at = fx::findUnique(orig.c_str());
+    if (!at) {
+        if (fx::findUnique(done.c_str())) f.fixedAlready = true; else f.why = "not found exactly once in this game build";
+        return f;
+    }
+    uint8_t* sp = at + bytesOf(head).size();
+    f.spans = {{sp, bytesOf("0f 2f f0 66 90 73 08")}};   // comiss xmm6,xmm0 (xmm6 = the phase, xmm0 = 0) ; nop ; jae
+    return f;
+}
+
 struct Fix { const char* id; Found (*find)(); std::vector<Span> spans; bool written = false; bool ownFix = false; };   // ownFix: not one of mxbfix's fixes
 Fix g_fixes[] = {
     {"crash_ground_nan", groundNanGuard},
@@ -226,6 +247,7 @@ Fix g_fixes[] = {
     {"crash_trainer_series", trainerSeriesLookup},
     {"crash_trainer_cleanup", trainerCleanupReset},
     {"crash_tyre_lookup", tyreLookupDefault, {}, false, true},
+    {"crash_anim_phase", animPhaseNan, {}, false, true},
 };
 Fix* fixOf(const fx::Module& m) {
     for (Fix& f : g_fixes) if (!strcmp(f.id, m.id)) return &f;
