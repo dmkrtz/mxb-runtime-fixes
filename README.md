@@ -96,6 +96,8 @@ Update page: [UPDATES.md](UPDATES.md). Publishing: `tools\Publish-Update.ps1 -Ch
 `plugins\mxb_fixes\` (when the game folder is not writable - e.g. in `C:\Program Files` without administrator rights - `%LOCALAPPDATA%\MXBRuntimeFixes\` instead) holds the config (`mxb_fixes.ini`), the log (`mxb_fixes.log`, new at every game start), `loads.log`
 (one line per load: how long, the track and bike, what the fixes did; trimmed above 1 MB) and, with the stall profiler on, `stalls.log`
 (every hang with the game files that were open - **these can contain your Windows user name in their paths**; moved aside above 2 MB).
+**Config file** (`mxb_fixes.ini`; the settings page writes it, edit by hand only with the game closed): `[modules]` one `id=1|0` line per fix (the ids in the tables above; a missing line means the default), `[menu]` `hotkey` (F1 ... F24, default `F7`; only for the own menu without MXB-UI) and `hint` (1 = show the hint that the menu exists, 0 = no), `[anim_length]` `fps` (1 ... 240, default 30: the frame rate the menu animation is stepped at). `[verified]` (the game build a fix was checked against) and `[migrate]` (one-time changes, e.g. the two gameplay fixes switched off once) are kept by the plugin itself - leave them alone.
+
 Nothing is sent anywhere. To uninstall, delete `mxb_fixes.dlo` (and a `mxb_fixes.dlo.old` an update may have left) and that folder - or use the uninstaller of the setup you installed it with: `Uninstall MXB Runtime Fixes.exe`, or `Uninstall MXB-UI.exe` (it asks whether MXB Runtime Fixes goes, too).
 
 ## Build
