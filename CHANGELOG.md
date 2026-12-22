@@ -2,6 +2,11 @@
 
 All notable changes, newest first.
 
+## Unreleased
+- **Animation phase (crash while riding)** (`crash_anim_phase`, on; MXB-UI issue #36): the game's "set animation phase" clamps to 0..1 with a comparison that lets NaN through; the animation blend then turns NaN into the index INT_MIN and reads its key table far outside the memory (`mxbikes.exe+0x268700`, quaternion dot). A NaN phase is now set to 0 like a negative one. A byte patch found by pattern (exactly once, else left alone). Which caller produces the NaN is not known.
+- **`crash_texture_null` also guards the next mip level block** (MXB-UI issue #38, write to address 0 at `mxbikes.exe+0x25619f`): the game allocates the next level's block (width/2 * height/2 * channels, twice with alpha coverage) without checking the result. A size that does not fit its 32-bit arithmetic, or a block the system cannot give, leaves that texture empty instead of crashing. Whether that crash came from low memory or from an oversized texture is not known. Only textures that go through the game's level builder are covered.
+- MXB-UI issue #40 (`mxbikes.exe+0x1f1ba3`) is the rider-position crash that `crash_ground_nan` fixes (still off by default).
+
 ## 1.0.12 - 2026-12-22
 - **Joining a server (crash), better answer** (`crash_join_bike`, MXB-UI issue #18): the Join button hands the game's bike check the address of the buffer that holds the chosen bike's name where a bike number belongs. Instead of only answering "not allowed" (which opens the bike selection), the plugin now looks up the bike by that name (case-insensitive, among all installed bikes) and lets the game's own check answer for it. If the name is not found, matches more than one bike or any needed place is not found, the answer is the same as before. The buffer, the bike table and the bike count are found by byte patterns (Steam and standalone), nothing fixed. Checked in the Steam game: the places are found and the names of the first and last bike resolve to their own index; the online Join itself is not tested.
 
