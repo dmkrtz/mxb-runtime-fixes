@@ -88,7 +88,7 @@ Runtime Fixes updates through its own channel, independent of MXB-UI and of ever
 - Stable: <https://github.com/dmkrtz/mxb-runtime-fixes/releases/download/updates/fixes-update.json>
 - Preview: <https://github.com/dmkrtz/mxb-runtime-fixes/releases/download/updates/fixes-update-preview.json>
 
-Each description is signed (`.sig`) with the plugin's own key; the public key and both addresses are compiled in (`MXBUI_UPDATE_INFO`, `src/ui.cpp`). MXB-UI's update window reads them (channel per plugin: Settings > Interface > Updates). The current versions are the `version` in the two files (2026-12-18: Stable 1.0.10, Preview 1.0.11).
+Each description is signed (`.sig`) with the plugin's own key; the public key and both addresses are compiled in (`MXBUI_UPDATE_INFO`, `src/ui.cpp`). MXB-UI's update window reads them (channel per plugin: Settings > Interface > Updates). The current versions are the `version` in the two files (2026-12-22: Stable 1.0.10, Preview 1.0.12).
 Update page: [UPDATES.md](UPDATES.md). Publishing: `tools\Publish-Update.ps1 -Channel preview|stable -Zip <update zip>` (signs, checks the signature against the compiled-in key, uploads; deletes nothing). Version 1.0.8 and older still look at MXB-UI's release `updates` (frozen bridge).
 
 ## Files
