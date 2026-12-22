@@ -32,7 +32,7 @@ fx::Module g_modules[] = {
     {"stall_profiler", "Stall profiler", "diagnostics: writes every hang of 150 ms or more of the game's main thread to stalls.log", false, stalls::install,
      stalls::stats, 0},
     // crash fixes (from mxbfix, by pattern - fix_crash.cpp): written at the game's start, switching takes effect at the next start
-    {"crash_ground_nan", "Rider position (crash while riding)", "possible gameplay change (might cause online bans): a rider position that is not a number no longer reads the ground far outside the map (mxbfix: ground-nan-guard)", false, crashfix::install, nullptr, 0},
+    {"crash_ground_nan", "Rider position (crash while riding)", "possible gameplay change (might cause online bans): a rider position that is not a number no longer reads the ground far outside the map (mxbfix: ground-nan-guard)", true, crashfix::install, nullptr, 0},
     {"crash_gate_vertex", "Crash right after riding out", "a render batch's 64-bit addresses are read as 64-bit (mxbfix: gate-vertex-pointer)", true, crashfix::install, nullptr, 0},
     {"crash_fence_nan", "Bike blow-up at a thin fence", "possible gameplay change (might cause online bans): a contact depth that is not a number is skipped like a negative one (mxbfix: fence-contact-nan)", false, crashfix::install, nullptr, 0},
     {"crash_trainer_series", "Damaged ghost lap file (track loading)", "a damaged trainer file's series lookup decides, not an uninitialised index (mxbfix: trainer-series-lookup)", true, crashfix::install, nullptr, 0},
@@ -369,6 +369,11 @@ EXPORT int Startup(char* /*szSavePath*/) {
         fx::cfgSet("modules", "crash_ground_nan", "0");
         fx::cfgSet("modules", "crash_fence_nan", "0");
         fx::cfgSet("migrate", "gameplay_off", "1");
+    }
+    // 1.0.13: the rider-position fix (MXB-UI issue #40) is on by default - switched on once in older configs
+    if (!fx::cfgInt("migrate", "ground_nan_on", 0)) {
+        fx::cfgSet("modules", "crash_ground_nan", "1");
+        fx::cfgSet("migrate", "ground_nan_on", "1");
     }
     for (fx::Module& m : g_modules) {
         const bool want = fx::cfgInt("modules", m.id, m.defaultOn ? 1 : 0) != 0;
