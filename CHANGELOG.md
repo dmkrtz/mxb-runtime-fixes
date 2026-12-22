@@ -2,8 +2,8 @@
 
 All notable changes, newest first.
 
-## Unreleased
-- `crash_join_bike` (MXB-UI issue #18) now **answers for the real bike**: the Join handler passes the address of the buffer that holds the chosen bike's name; the sibling handlers of the other server windows turn that name into an index first. The guard does the same - the buffer (taken from the Join handler's own call, not a fixed address), the bike table and the bike count are found by byte patterns; when the first argument is exactly that buffer, the one bike whose name (start of its 0x4334-byte table record) matches case-insensitively is looked up and the game's check is called with its index. No match, more than one match or anything not found: the earlier behaviour ("allowed" when both class texts are empty, else "not allowed"). Checked in the Steam game: the three places are found (buffer exe+0xE55520, 58 bikes) and the name of the first / last bike resolves to index 0 / 57 (logged once). The online Join itself is not tested.
+## 1.0.12 - 2026-12-22
+- **Joining a server (crash), better answer** (`crash_join_bike`, MXB-UI issue #18): the Join button hands the game's bike check the address of the buffer that holds the chosen bike's name where a bike number belongs. Instead of only answering "not allowed" (which opens the bike selection), the plugin now looks up the bike by that name (case-insensitive, among all installed bikes) and lets the game's own check answer for it. If the name is not found, matches more than one bike or any needed place is not found, the answer is the same as before. The buffer, the bike table and the bike count are found by byte patterns (Steam and standalone), nothing fixed. Checked in the Steam game: the places are found and the names of the first and last bike resolve to their own index; the online Join itself is not tested.
 
 ## 1.0.11 - 2026-12-18
 - **Three more crash fixes** for crashes reported through MXB-UI (found by pattern, exactly once, else left alone):
