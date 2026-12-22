@@ -43,6 +43,7 @@ fx::Module* g_mJoin = nullptr;
 fx::Module* g_mTex = nullptr;
 std::atomic<long> g_nJoinGuard{0};
 std::atomic<long> g_nTexGuard{0};
+std::atomic<long> g_nTexAlloc{0};
 
 // The index of the one bike whose name (the start of its table record) equals the name in the buffer, case-insensitive: -1 if the
 // pieces are not known, the name is not readable, or no / more than one bike matches
@@ -107,6 +108,26 @@ int hTexture(uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t data, 
     if (data < 0x10000 && w > 0 && h > 0 && (w > 1 || h > 1) && g_mTex && !g_mTex->off) {
         if (++g_nTexGuard <= 3) logf("crash_texture_null: a texture without pixel data (%llux%llu) - no mip levels built (the game would have crashed)", (unsigned long long)(a3 & 0xffffffff), (unsigned long long)(a4 & 0xffffffff));
         return 0;
+    }
+    // The next level's block: the game takes half(w) * half(h) * channels bytes (twice that when the alpha coverage is kept) from its
+    // allocator (malloc((size_t)(int64)(int32 size))) and writes into the result without looking at it (MXB-UI issue #38: write to
+    // address 0 in the averaging loop). A size that does not fit the game's 32-bit arithmetic, or a block the system cannot give,
+    // would crash the game; the texture is then left out (empty) instead.
+    const int layout = (int)(uint32_t)a6, coverage = (int)(uint32_t)a7;
+    const int channels = layout == 0 ? 4 : layout == 1 ? 3 : layout == 2 ? 1 : 0;
+    if (data >= 0x10000 && w > 0 && h > 0 && (w > 1 || h > 1) && channels && g_mTex && !g_mTex->off) {
+        const unsigned long long hw = w > 1 ? (unsigned)w >> 1 : 1, hh = h > 1 ? (unsigned)h >> 1 : 1;
+        const unsigned long long size = hw * hh * (unsigned)channels, need = coverage != 0 ? size * 2 : size;
+        bool bad = need > 0x7fffffffull;
+        if (!bad && need >= (1u << 20)) {   // (a block this big comes straight from the system: can it be had?)
+            void* probe = VirtualAlloc(nullptr, (SIZE_T)need, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+            if (probe) VirtualFree(probe, 0, MEM_RELEASE); else bad = true;
+        }
+        if (bad) {
+            if (++g_nTexAlloc <= 3)
+                logf("crash_texture_null: the mip level block of a %dx%d texture (%llu bytes) cannot be had - no mip levels built, the texture stays empty (the game would have crashed)", w, h, need);
+            return 0;
+        }
     }
     return oTex(a1, a2, a3, a4, data, a6, a7, a8, a9, a10, a11, a12);
 }
@@ -188,7 +209,7 @@ void stats(char* out, size_t n) {
             rl = bikeByName(last, nullptr, 0);
         }
     }
-    snprintf(out, n, "stopped calls: join %ld, texture %ld; bike name resolution: %d bikes, first -> %d, last -> %d", g_nJoinGuard.load(), g_nTexGuard.load(), count, r0, rl);
+    snprintf(out, n, "stopped calls: join %ld, texture %ld (no block %ld); bike name resolution: %d bikes, first -> %d, last -> %d", g_nJoinGuard.load(), g_nTexGuard.load(), g_nTexAlloc.load(), count, r0, rl);
 }
 // every frame, once: when the bike table is loaded (some seconds into the game) the name of the first and of the last bike must
 // resolve to their own index (checked against the game's own data; logged once)
