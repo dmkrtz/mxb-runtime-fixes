@@ -2,7 +2,7 @@
 
 All notable changes, newest first.
 
-## Unreleased
+## 1.0.13 - 2026-12-22
 - **Animation phase (crash while riding)** (`crash_anim_phase`, on; MXB-UI issue #36): the game's "set animation phase" clamps to 0..1 with a comparison that lets NaN through; the animation blend then turns NaN into the index INT_MIN and reads its key table far outside the memory (`mxbikes.exe+0x268700`, quaternion dot). A NaN phase is now set to 0 like a negative one. A byte patch found by pattern (exactly once, else left alone). Which caller produces the NaN is not known.
 - **`crash_texture_null` also guards the next mip level block** (MXB-UI issue #38, write to address 0 at `mxbikes.exe+0x25619f`): the game allocates the next level's block (width/2 * height/2 * channels, twice with alpha coverage) without checking the result. A size that does not fit its 32-bit arithmetic, or a block the system cannot give, leaves that texture empty instead of crashing. Whether that crash came from low memory or from an oversized texture is not known. Only textures that go through the game's level builder are covered.
 - MXB-UI issue #40 (`mxbikes.exe+0x1f1ba3`) is the rider-position crash that `crash_ground_nan` fixes ; it is now **on by default** (older configs switched on once; it can be switched off again).
