@@ -39,7 +39,7 @@ fx::Module g_modules[] = {
     {"crash_trainer_cleanup", "Leaving or cancelling a server join", "the trainer cleanup runs once, not again on destroyed objects (mxbfix: trainer-cleanup-reset)", true, crashfix::install, nullptr, 0},
     {"crash_tyre_lookup", "Unknown tyre type (loading a bike)", "a tyre type that is not found takes the first tyre type, not a leftover stack value that crashed the game while it loaded the bike's model", true, crashfix::install, nullptr, 0},
     // crash guards: a check in front of a game function (hooks - they switch at once)
-    {"crash_join_bike", "Joining a server (crash)", "the bike check of the Join button answers 'not allowed' (bike selection opens) when the game hands it a text address instead of a bike number", true, crashguard::installJoin, crashguard::stats, 0},
+    {"crash_join_bike", "Joining a server (crash)", "the bike check of the Join button gets the name of the chosen bike where a bike number belongs (a text address): the name is turned into the bike's index; if that is not possible the check answers 'not allowed' (bike selection opens) as before", true, crashguard::installJoin, crashguard::stats, 0},
     {"crash_texture_null", "Texture without pixels (crash while loading)", "no mip levels are built for a texture whose pixel data is missing, which crashed the game while it loaded", true, crashguard::installTexture, crashguard::stats, 0},
 };
 }  // namespace
