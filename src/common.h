@@ -98,6 +98,8 @@ struct Site {
 bool sitesKnown(Module& m, Site* sites, size_t n);
 // The only place the pattern matches in the game's code (nullptr: none or more than once; count: how often, up to 2).
 unsigned char* findUnique(const char* pattern, int* count = nullptr);
+// All places of the pattern in the game's code (up to max, in address order); returns how many. For a place that is told apart by more than its bytes.
+int findAll(const char* pattern, unsigned char** out, int max);
 // The memory [p, p+n) can be read (committed, not a guard page).
 bool readable(const void* p, size_t n);
 // The module (file name) that holds an address, e.g. "mxbfix.dlo" (empty: none).
@@ -171,5 +173,5 @@ int longestMs();
 }
 namespace overlay { bool install(bool menu); void uninstall(); bool detached(); }
 namespace crashfix { void install(fx::Module&); void toggled(fx::Module&, bool on); bool written(const fx::Module&); bool owns(const fx::Module&); void startupDone(); }
-namespace crashguard { void installJoin(fx::Module&); void installTexture(fx::Module&); void stats(char*, size_t); }
+namespace crashguard { void installJoin(fx::Module&); void installTexture(fx::Module&); void stats(char*, size_t); void selfTestTick(); }
 namespace ui { bool start(); void publish(); void tick(); void stop(); }   // the settings in MXB-UI (Settings > Plugins), if MXB-UI is there

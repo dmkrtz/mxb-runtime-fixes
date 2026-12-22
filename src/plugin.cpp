@@ -166,6 +166,24 @@ unsigned char* findUnique(const char* pattern, int* howOften) {
     return c == 1 ? first : nullptr;
 }
 
+int findAll(const char* pattern, unsigned char** out, int max) {
+    const Pat p = parse(pattern);
+    Range r[16];
+    const int k = codeRanges(r, 16);
+    size_t lead = 0;
+    while (lead < p.m.size() && !p.m[lead]) ++lead;
+    if (lead == p.m.size()) return 0;
+    int found = 0;
+    for (int i = 0; i < k && found < max; ++i)
+        for (unsigned char* q = r[i].lo + lead; q + p.b.size() - lead <= r[i].hi && found < max;) {
+            q = (unsigned char*)memchr(q, p.b[lead], (size_t)(r[i].hi - q) - (p.b.size() - lead) + 1);
+            if (!q) break;
+            if (matchAt(q - lead, p)) out[found++] = q - lead;
+            ++q;
+        }
+    return found;
+}
+
 bool sitesKnown(Module& m, Site* sites, size_t n) {
     for (size_t i = 0; i < n; ++i) {
         Site& s = sites[i];

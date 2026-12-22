@@ -408,6 +408,7 @@ void draw(HDC dc) {
     stalls::onFrame();
     loadlog::onFrame();
     ui::tick();
+    crashguard::selfTestTick();
     if (!g_menu) return;
     HWND h = WindowFromDC(dc);
     if (!h || life::quitting()) return;
