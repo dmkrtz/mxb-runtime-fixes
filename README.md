@@ -3,10 +3,10 @@
 A plugin for [MX Bikes](https://mx-bikes.com/) that makes the game load faster and removes known crashes. Every speed fix
 replaces a slow routine of the game with a faster one that gives the same result, and every crash fix closes a crash at the
 exact spot where the faulty code is. Two of the crash fixes sit inside the physics; they are listed apart as **possible
-gameplay changes**, are off by default and only run if you switch them on.
+gameplay changes**: the rider-position fix is on by default (since 1.0.13), the thin-fence fix is off and only runs if you switch it on.
 
 One file, `mxb_fixes.dlo`, in the game's `plugins` folder (its notices in `plugins\mxb_fixes\licenses`). Its own download: the ZIP or
-`MXB-Runtime-Fixes-Setup.exe` (MXB-UI is an option there; MXB-UI's setup offers this plugin as an option, too). Updates come through
+`MXB-Runtime-Fixes-Setup.exe` (the setup comes with Stable releases; MXB-UI is an option there; MXB-UI's setup offers this plugin as an option, too). Updates come through
 [MXB-UI](https://github.com/dmkrtz/mxb-ui)'s update window from this repository's own channel; its settings are in the game's
 **Settings > Plugins > MXB Runtime Fixes** (MXB-UI). Without MXB-UI the plugin
 has a small menu of its own (**F7**).
@@ -37,9 +37,9 @@ The patterns were made from the game's build **beta21g** and match exactly once 
 | **No splash minimum time** (`splash`) | The start-up splash stays at least 3 seconds. | The minimum is set to 0. |
 | **Menu animation length** (`anim_length`) | The rider's animation in the 3D menus plays for a fixed time (the config value `ui_animlength`), whatever it holds: a shorter clip freezes at its end, a longer one is cut off and jumps back. | The length is set to the clip's own length, `(frames - 1) / 30 FPS` - read from the game's model registry; one integer written, put back when switched off. |
 | **Stall profiler** (`stall_profiler`, off) | - | Diagnostics: every hang of 150 ms or more of the main thread goes to `stalls.log`. |
-| **Crash fixes** (`crash_gate_vertex`, `crash_trainer_*`) | Three known crashes (a render batch above 4 GB, a damaged ghost lap file, leaving a server join). | The faulty instructions corrected in memory - the fixes of mxbfix, found by pattern. Written at the game's start. |
-| **Crash fixes found in MXB-UI reports** (`crash_join_bike`, `crash_texture_null`, `crash_tyre_lookup`) | Three more crashes inside the game's own code: the Join button of the server info window hands a text address to the bike check where a bike number belongs (the record it computes lies terabytes away - only when the server's class text names an installed class); a texture without pixel data goes into the mip level builder, which reads from address 0; a tyre type that is not found takes its table index from a stack variable nothing has written (the bike model's tyre file name is then read from far outside the table). | `crash_join_bike` / `crash_texture_null`: a check in front of the game's function (hook, switches at once): an index that cannot be a bike is answered as the game answers a call without class texts ("allowed", else "not allowed" - the game opens its bike selection page); a texture without pixels (larger than 1x1) builds no mip levels. Every ordinary call is passed on untouched. No network code, no timing, no physics. `crash_tyre_lookup`: the three places that take the unwritten stack variable load 0 (the first tyre type) - same-length patch, written at the game's start, only a lookup that failed reads it - only a lookup that failed (the game would crash) is changed. |
-| **Possible gameplay changes** (`crash_ground_nan`, `crash_fence_nan`, **off**) | Two crashes in the physics (a rider position that is not a number, a thin fence). | The same kind of fix. They act only on a value that is not a number, but they sit in the physics, and a server or league may see any change there as a modification (might cause online bans - use wisely). |
+| **Crash fixes** (`crash_gate_vertex`, `crash_trainer_series`, `crash_trainer_cleanup`) | Three known crashes (a render batch above 4 GB, a damaged ghost lap file, leaving a server join). | The faulty instructions corrected in memory - the fixes of mxbfix, found by pattern. Written at the game's start. |
+| **Crash fixes found in MXB-UI reports** (`crash_join_bike`, `crash_texture_null`, `crash_tyre_lookup`, `crash_anim_phase`) | Four more crashes inside the game's own code: the Join button of the server info window hands the address of the chosen bike's name to the bike check where a bike number belongs (the record it computes lies terabytes away - only when the server's class text names an installed class); a texture without pixel data goes into the mip level builder, which reads from address 0, and the builder does not check the memory it asks for the next level (a size that overflows or memory the system cannot give writes to address 0); a tyre type that is not found takes its table index from a stack variable nothing has written (the bike model's tyre file name is then read from far outside the table); a NaN animation phase gets past the game's 0..1 clamp and the animation blend then reads its key table far outside the memory. | `crash_join_bike` / `crash_texture_null`: a check in front of the game's function (hook, switches at once). Join: the name is looked up among the installed bikes (case-insensitive) and the game's own check answers for that bike; if the name is not found, matches several bikes or a needed place is not found, an index that cannot be a bike is answered as the game answers a call without class texts ("allowed", else "not allowed" - the game opens its bike selection page). Texture: a texture without pixels (larger than 1x1), or whose next level block does not fit or cannot be had, builds no mip levels. Every ordinary call is passed on untouched. No network code, no timing, no physics. `crash_tyre_lookup`: the three places that take the unwritten stack variable load 0 (the first tyre type) - same-length patch, written at the game's start; only a lookup that failed (the game would crash) reads it. `crash_anim_phase`: the phase clamp compares so that NaN is set to 0 like a negative phase - a same-length patch at the game's start; every ordinary phase is unchanged. All four are on by default. |
+| **Possible gameplay changes** (`crash_ground_nan` **on** since 1.0.13, `crash_fence_nan` **off**) | Two crashes in the physics (a rider position that is not a number, a thin fence). | The same kind of fix. They act only on a value that is not a number, but they sit in the physics, and a server or league may see any change there as a modification (might cause online bans - use wisely). The rider-position fix is on by default (MXB-UI issue #40); the thin-fence fix stays off. |
 
 ## Safety
 
@@ -53,15 +53,15 @@ The game's code is changed in memory only; no game file is touched. Where the ch
   the first smaller calls vouch for). Any difference switches the module back to the game's own code for good, and the log says so.
   When every comparison passed, the game build is noted (`[verified]` in the config) and later starts compare only a few calls.
 - **Not compared, checked another way.** The splash fix writes only if the five bytes there are exactly the expected ones. The crash
-  fixes check **all** their spots first and write them together or not at all (rolled back if one fails), only at game start. The menu animation
+  patches (all `crash_*` except the two guards) check **all** their spots first and write them together or not at all (rolled back if one fails), only at game start. The menu animation
   length finds the game's config value `ui_animlength` through the code that reads it: the text must stand once in the game, exactly one code place must load it in the expected way,
   and exactly one model / clip load with the matching operation number must stand right before it (the numbers differ between Steam and standalone by the same amount - that difference is checked, too). It then
   writes that one number, only in the menus (never in an event) and only while the configured time and the model data look plausible; it does not compare bytes at the target (it is data, not code), and puts the old value back.
-- **The two crash guards** (`crash_join_bike`, `crash_texture_null`) are hooks in front of one game function each. They look at one argument (a bike
-  index; a pixel pointer) and only a value that would crash the game is answered differently - the join check "not allowed" (the game's own bike
-  selection page opens), the texture builder "nothing to do"; every other call goes straight on. Not compared with the game (there is nothing to compare: the game's answer is a crash).
+- **The two crash guards** (`crash_join_bike`, `crash_texture_null`) are hooks in front of one game function each; their function is found by its first bytes (exactly once, not hooked by another plugin). They look at one argument (a bike
+  index; a pixel pointer, and for a texture the size of the next level block) and only a value that would crash the game is answered differently - the join check looks the bike up by its name, else "not allowed" (the game's own bike
+  selection page opens), the texture builder "nothing to do"; every other call goes straight on. The Join bike table, the bike count and the name buffer are found by byte patterns, too; once, some seconds into the game, the log notes whether the first and the last bike's name resolve to their own index. Not compared with the game (there is nothing to compare: the game's answer is a crash).
 - **Nothing that matters online.** No fix touches the game's network code, lap times or timing. The two fixes inside the physics
-  (`crash_ground_nan`, `crash_fence_nan`) are **off** and labelled "possible gameplay change". The plugin tells the game it
+  (`crash_ground_nan` - on by default since 1.0.13 -, `crash_fence_nan` - off) are labelled "possible gameplay change". The plugin tells the game it
   needs no telemetry (rate 3, the lowest).
 - **Always on, whatever is switched:** hooks on `wglSwapBuffers` / `SwapBuffers` (the plugin's once-per-frame tick).
 - **Two things that reach further than the fixes themselves:** with the INI cache or the stall profiler on, Windows' `CreateFile` is hooked for the
@@ -71,7 +71,7 @@ The game's code is changed in memory only; no game file is touched. Where the ch
   game **and from other plugins** (it subclasses the game window and answers `GetAsyncKeyState` / `GetKeyState` / the DirectInput mouse with "nothing
   pressed"); with MXB-UI the settings are shown there and none of this happens. Without MXB-UI the F7 key is withheld from the game even while the menu is closed, and while the menu is open DirectInput **keyboards** (not only the mouse) are silenced.
 - **Switching** takes effect at once: a switched-off module's hooks pass every call straight on to the game's own code (they are
-  not removed, so another plugin's hook on the same function stays intact). The crash fixes take effect at the next game start and stay
+  not removed, so another plugin's hook on the same function stays intact). The crash patches (not the two guards, which switch at once) take effect at the next game start and stay
   active until the game ends, also when switched off in between.
 - The plugin is not reloaded while the game runs: a new version is used from the next game start.
 - **Updates** come only through MXB-UI's update window (signed, SHA-256 and ECDSA P-256 checked by MXB-UI); this plugin never connects to the internet.
@@ -88,7 +88,7 @@ Runtime Fixes updates through its own channel, independent of MXB-UI and of ever
 - Stable: <https://github.com/dmkrtz/mxb-runtime-fixes/releases/download/updates/fixes-update.json>
 - Preview: <https://github.com/dmkrtz/mxb-runtime-fixes/releases/download/updates/fixes-update-preview.json>
 
-Each description is signed (`.sig`) with the plugin's own key; the public key and both addresses are compiled in (`MXBUI_UPDATE_INFO`, `src/ui.cpp`). MXB-UI's update window reads them (channel per plugin: Settings > Interface > Updates). The current versions are the `version` in the two files (2026-12-22: Stable 1.0.10, Preview 1.0.12).
+Each description is signed (`.sig`) with the plugin's own key; the public key and both addresses are compiled in (`MXBUI_UPDATE_INFO`, `src/ui.cpp`). MXB-UI's update window reads them (channel per plugin: Settings > Interface > Updates). The current versions are the `version` in the two files; Preview gets a version first, Stable follows once it has been tested.
 Update page: [UPDATES.md](UPDATES.md). Publishing: `tools\Publish-Update.ps1 -Channel preview|stable -Zip <update zip>` (signs, checks the signature against the compiled-in key, uploads; deletes nothing). Version 1.0.8 and older still look at MXB-UI's release `updates` (frozen bridge).
 
 ## Files
@@ -96,7 +96,7 @@ Update page: [UPDATES.md](UPDATES.md). Publishing: `tools\Publish-Update.ps1 -Ch
 `plugins\mxb_fixes\` (when the game folder is not writable - e.g. in `C:\Program Files` without administrator rights - `%LOCALAPPDATA%\MXBRuntimeFixes\` instead) holds the config (`mxb_fixes.ini`), the log (`mxb_fixes.log`, new at every game start), `loads.log`
 (one line per load: how long, the track and bike, what the fixes did; trimmed above 1 MB) and, with the stall profiler on, `stalls.log`
 (every hang with the game files that were open - **these can contain your Windows user name in their paths**; moved aside above 2 MB).
-**Config file** (`mxb_fixes.ini`; the settings page writes it, edit by hand only with the game closed): `[modules]` one `id=1|0` line per fix (the ids in the tables above; a missing line means the default), `[menu]` `hotkey` (F1 ... F24, default `F7`; only for the own menu without MXB-UI) and `hint` (1 = show the hint that the menu exists, 0 = no), `[anim_length]` `fps` (1 ... 240, default 30: the frame rate the menu animation is stepped at). `[verified]` (the game build a fix was checked against) and `[migrate]` (one-time changes, e.g. the two gameplay fixes switched off once) are kept by the plugin itself - leave them alone.
+**Config file** (`mxb_fixes.ini`; the settings page writes it, edit by hand only with the game closed): `[modules]` one `id=1|0` line per fix (the ids in the tables above; a missing line means the default), `[menu]` `hotkey` (F1 ... F24, default `F7`; only for the own menu without MXB-UI) and `hint` (1 = show the hint that the menu exists, 0 = no), `[anim_length]` `fps` (1 ... 240, default 30: the frame rate the menu animation is stepped at). `[verified]` (the game build a fix was checked against) and `[migrate]` (one-time changes, e.g. the gameplay fixes switched off once in 1.0.1 and the rider-position fix switched on once in 1.0.13) are kept by the plugin itself - leave them alone.
 
 Nothing is sent anywhere. To uninstall, delete `mxb_fixes.dlo` (and a `mxb_fixes.dlo.old` an update may have left) and that folder - or use the uninstaller of the setup you installed it with: `Uninstall MXB Runtime Fixes.exe`, or `Uninstall MXB-UI.exe` (it asks whether MXB Runtime Fixes goes, too).
 
@@ -120,7 +120,11 @@ src/ui.cpp                 the settings in MXB-UI (mxbui_plugin_api.h)
 src/overlay.cpp            the frame tick; the own menu (F7) without MXB-UI
 src/fix_*.cpp, src/zfast.c one file per fix
 src/filehooks.cpp          CreateFile hooks (INI cache: writes; profiler: files opened in a hang)
+src/fix_crash.cpp          the crash patches (byte patches written at the game's start)
+src/fix_crash_guard.cpp    the crash guards (hooks in front of a game function)
 src/stalls.cpp, loadlog.cpp the stall profiler, the load log
+lang/<code>.json           the plugin's own translations (de, es, fi, fr, it, pt, ru); tools/i18n-check.js checks them
+tools/                     Publish-Release.ps1, Publish-Update.ps1 (release and update channel), i18n-check.js
 tests/menu_host.cpp        a stand-in for the game (a window with OpenGL) to try the own menu without MX Bikes
 third_party/               MinHook 1.3.4, zlib 1.2.11 (inflate part), libdeflate 1.26 (decompressor part), mxbfix's licence,
                            the licences of the MinGW-w64 runtime linked into the plugin (mingw-runtime/)

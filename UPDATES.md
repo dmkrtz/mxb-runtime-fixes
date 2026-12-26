@@ -7,7 +7,7 @@ MXB Runtime Fixes updates through its **own channel**, independent of every othe
 | Stable | <https://github.com/dmkrtz/mxb-runtime-fixes/releases/download/updates/fixes-update.json> |
 | Preview | <https://github.com/dmkrtz/mxb-runtime-fixes/releases/download/updates/fixes-update-preview.json> |
 
-The current version is the `version` in that file; the ZIP lies next to it in the same release.
+The current version is the `version` in that file; the ZIP lies next to it in the same release. A version appears in Preview first and in Stable once it has been tested.
 
 ## Choosing the channel
 
