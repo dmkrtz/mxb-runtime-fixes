@@ -310,6 +310,7 @@ void wireModules() {
     fx::module("crash_trainer_series").toggled = [](bool on) { crashfix::toggled(fx::module("crash_trainer_series"), on); };
     fx::module("crash_trainer_cleanup").toggled = [](bool on) { crashfix::toggled(fx::module("crash_trainer_cleanup"), on); };
     fx::module("crash_tyre_lookup").toggled = [](bool on) { crashfix::toggled(fx::module("crash_tyre_lookup"), on); };
+    fx::module("crash_anim_phase").toggled = [](bool on) { crashfix::toggled(fx::module("crash_anim_phase"), on); };
 }
 }  // namespace
 

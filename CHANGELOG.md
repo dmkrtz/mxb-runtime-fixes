@@ -2,6 +2,9 @@
 
 All notable changes, newest first.
 
+## 1.0.15 - 2026-12-26
+- **Animation phase fix is now actually written** (`crash_anim_phase`, on by default; MXB-UI issue #36): since 1.0.13 the plugin found the spot in the game but never wrote the patch, because the module was not wired to the patch writer like the other crash fixes. It is now written at the game start. Not yet confirmed in a game run.
+
 ## 1.0.14 - 2026-12-26
 - **Settings text corrected**: the note under "Possible gameplay changes" said both fixes are off by default; it now says that the rider position fix (`crash_ground_nan`) is on by default (since 1.0.13) and only the fence contact fix is off - in all 7 languages. No change in what the plugin patches.
 
