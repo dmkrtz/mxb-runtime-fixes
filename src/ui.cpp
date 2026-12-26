@@ -109,7 +109,7 @@ std::string describe() {
     for (int i = 0; i < fx::moduleCount(); ++i) if (isCrash(fx::modules()[i]) && !isGameplay(fx::modules()[i])) toggle(j, fx::modules()[i]);
     heading(j, "Possible gameplay changes (might cause online bans - use wisely)");
     note(j, "These fixes sit inside the bike and rider physics. They only act on a value that is not a number, which would crash "
-            "the game, but a server or league may see any change to the physics as a modification. Off by default.");
+            "the game, but a server or league may see any change to the physics as a modification. The rider position fix is on by default, the fence contact fix is off.");
     for (int i = 0; i < fx::moduleCount(); ++i) if (isGameplay(fx::modules()[i])) toggle(j, fx::modules()[i]);
     j.back() = ']'; j += "},";
     // ---- About

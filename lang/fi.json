@@ -37,7 +37,7 @@
  "Rider position (crash while riding)": "Ajajan sijainti (kaatuminen ajon aikana)",
  "Stall profiler": "Jumiprofiloija",
  "Texture without pixels (crash while loading)": "Tekstuuri ilman kuvapisteitä (kaatuminen latauksessa)",
- "These fixes sit inside the bike and rider physics. They only act on a value that is not a number, which would crash the game, but a server or league may see any change to the physics as a modification. Off by default.": "Nämä korjaukset ovat pyörän ja ajajan fysiikan sisällä. Ne toimivat vain arvolle, joka ei ole luku ja kaataisi pelin, mutta palvelin tai liiga voi pitää mitä tahansa fysiikan muutosta modifikaationa. Oletuksena pois.",
+ "These fixes sit inside the bike and rider physics. They only act on a value that is not a number, which would crash the game, but a server or league may see any change to the physics as a modification. The rider position fix is on by default, the fence contact fix is off.": "Nämä korjaukset ovat pyörän ja ajajan fysiikan sisällä. Ne toimivat vain arvolle, joka ei ole luku ja kaataisi pelin, mutta palvelin tai liiga voi pitää mitä tahansa fysiikan muutosta modifikaationa. Ajajan sijainnin korjaus on oletuksena päällä, aidan kosketuksen korjaus pois.",
  "Unknown tyre type (loading a bike)": "Tuntematon rengastyyppi (pyörän lataus)",
  "a damaged trainer file's series lookup decides, not an uninitialised index (mxbfix: trainer-series-lookup)": "vioittuneen trainer-tiedoston sarjahaku ratkaisee, ei alustamaton indeksi (mxbfix: trainer-series-lookup)",
  "a render batch's 64-bit addresses are read as 64-bit (mxbfix: gate-vertex-pointer)": "renderöintierän 64-bittiset osoitteet luetaan 64-bittisinä (mxbfix: gate-vertex-pointer)",

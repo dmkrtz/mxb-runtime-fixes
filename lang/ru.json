@@ -37,7 +37,7 @@
  "Rider position (crash while riding)": "Позиция гонщика (сбой при езде)",
  "Stall profiler": "Профилировщик зависаний",
  "Texture without pixels (crash while loading)": "Текстура без пикселей (сбой при загрузке)",
- "These fixes sit inside the bike and rider physics. They only act on a value that is not a number, which would crash the game, but a server or league may see any change to the physics as a modification. Off by default.": "Эти исправления находятся внутри физики байка и гонщика. Они действуют только на значение, не являющееся числом, которое привело бы к сбою игры, но сервер или лига может счесть любое изменение физики модификацией. По умолчанию выкл.",
+ "These fixes sit inside the bike and rider physics. They only act on a value that is not a number, which would crash the game, but a server or league may see any change to the physics as a modification. The rider position fix is on by default, the fence contact fix is off.": "Эти исправления находятся внутри физики байка и гонщика. Они действуют только на значение, не являющееся числом, которое привело бы к сбою игры, но сервер или лига может счесть любое изменение физики модификацией. Исправление позиции гонщика включено по умолчанию, исправление контакта с ограждением выключено.",
  "Unknown tyre type (loading a bike)": "Неизвестный тип шин (загрузка мотоцикла)",
  "a damaged trainer file's series lookup decides, not an uninitialised index (mxbfix: trainer-series-lookup)": "решает поиск серии в повреждённом файле тренера, а не неинициализированный индекс (mxbfix: trainer-series-lookup)",
  "a render batch's 64-bit addresses are read as 64-bit (mxbfix: gate-vertex-pointer)": "64-битные адреса пакета отрисовки читаются как 64-битные (mxbfix: gate-vertex-pointer)",

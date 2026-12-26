@@ -37,7 +37,7 @@
  "Rider position (crash while riding)": "Fahrerposition (Absturz beim Fahren)",
  "Stall profiler": "Stall-Profiler",
  "Texture without pixels (crash while loading)": "Textur ohne Pixel (Absturz beim Laden)",
- "These fixes sit inside the bike and rider physics. They only act on a value that is not a number, which would crash the game, but a server or league may see any change to the physics as a modification. Off by default.": "Diese Fixes sitzen in der Bike- und Fahrerphysik. Sie wirken nur auf einen Wert, der keine Zahl ist und das Spiel abstürzen ließe, aber ein Server oder eine Liga kann jede Änderung der Physik als Modifikation ansehen. Standardmäßig aus.",
+ "These fixes sit inside the bike and rider physics. They only act on a value that is not a number, which would crash the game, but a server or league may see any change to the physics as a modification. The rider position fix is on by default, the fence contact fix is off.": "Diese Fixes sitzen in der Bike- und Fahrerphysik. Sie wirken nur auf einen Wert, der keine Zahl ist und das Spiel abstürzen ließe, aber ein Server oder eine Liga kann jede Änderung der Physik als Modifikation ansehen. Die Fahrerpositions-Korrektur ist standardmäßig an, die Zaunkontakt-Korrektur aus.",
  "Unknown tyre type (loading a bike)": "Unbekannter Reifentyp (Bike laden)",
  "a damaged trainer file's series lookup decides, not an uninitialised index (mxbfix: trainer-series-lookup)": "eine beschädigte Trainer-Datei entscheidet über die Serien-Suche, kein nicht initialisierter Index (mxbfix: trainer-series-lookup)",
  "a render batch's 64-bit addresses are read as 64-bit (mxbfix: gate-vertex-pointer)": "64-Bit-Adressen eines Render-Batches werden als 64 Bit gelesen (mxbfix: gate-vertex-pointer)",

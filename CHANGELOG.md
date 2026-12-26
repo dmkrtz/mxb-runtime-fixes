@@ -2,6 +2,9 @@
 
 All notable changes, newest first.
 
+## 1.0.14 - 2026-12-26
+- **Settings text corrected**: the note under "Possible gameplay changes" said both fixes are off by default; it now says that the rider position fix (`crash_ground_nan`) is on by default (since 1.0.13) and only the fence contact fix is off - in all 7 languages. No change in what the plugin patches.
+
 ## 1.0.13 - 2026-12-22
 - **Animation phase (crash while riding)** (`crash_anim_phase`, on; MXB-UI issue #36): the game's "set animation phase" clamps to 0..1 with a comparison that lets NaN through; the animation blend then turns NaN into the index INT_MIN and reads its key table far outside the memory (`mxbikes.exe+0x268700`, quaternion dot). A NaN phase is now set to 0 like a negative one. A byte patch found by pattern (exactly once, else left alone). Which caller produces the NaN is not known.
 - **`crash_texture_null` also guards the next mip level block** (MXB-UI issue #38, write to address 0 at `mxbikes.exe+0x25619f`): the game allocates the next level's block (width/2 * height/2 * channels, twice with alpha coverage) without checking the result. A size that does not fit its 32-bit arithmetic, or a block the system cannot give, leaves that texture empty instead of crashing. Whether that crash came from low memory or from an oversized texture is not known. Only textures that go through the game's level builder are covered.
