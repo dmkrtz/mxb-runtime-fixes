@@ -63,4 +63,9 @@ if ($Install) {
     if (-not (Test-Path -LiteralPath $plugins)) { throw "no plugins folder in $Install" }
     Copy-Item -LiteralPath $dlo -Destination (Join-Path $plugins 'mxb_fixes.dlo') -Force
     "installed into $plugins"
+    if (Test-Path -LiteralPath (Join-Path $plugins 'mxbfix.dlo')) {
+        Write-Warning 'MXBFix detected. Overlapping crash protection may be inactive.'
+        try { & (Join-Path $root 'tools\Switch-MxbFix.ps1') -Game $Install }
+        catch { Write-Warning "MXBFix unchanged. $_" }
+    }
 }

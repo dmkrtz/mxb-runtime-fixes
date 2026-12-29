@@ -177,7 +177,7 @@ void start() {
     std::string on, off;
     for (int i = 0; i < fx::moduleCount(); ++i) {
         const fx::Module& m = fx::modules()[i];
-        (m.running ? on : off) += std::string(" ") + m.id;
+        (fx::activeNow(m) ? on : off) += std::string(" ") + m.id;
     }
     std::lock_guard<std::mutex> lk(g_mx);
     write("--- game start, build " + fx::buildKey() + ", plugin " MXB_FIXES_VERSION + ".  on:" + (on.empty() ? " -" : on) +

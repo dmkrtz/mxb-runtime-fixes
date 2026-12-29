@@ -67,16 +67,20 @@ void worker() {
     }
 }
 void startPool() {
-    if (g_poolUp.exchange(true)) return;
-    g_threads = (std::max)(1, (int)std::thread::hardware_concurrency() - 2);
-    for (int i = 0; i < g_threads; ++i) life::spawn(worker);
+    if (g_poolUp) return;
+    const int wanted = (std::max)(1, (int)std::thread::hardware_concurrency() - 2);
+    for (; g_threads < wanted; ++g_threads) if (!life::spawn(worker)) break;
+    if (g_threads < wanted) logf("mip_threads: %d of %d workers available, caller handles remaining work", g_threads, wanted);
+    g_poolUp = g_threads > 0;
 }
 // fn(begin, end) over [0, n): split over the pool when big enough, else here
 void parallelFor(long long n, const std::function<void(long long, long long)>& fn, long long minN = 65536, long long minChunk = 8192) {
     if (n < minN || !g_poolUp || life::quitting()) { fn(0, n); return; }
     std::unique_lock<std::mutex> one(g_jobMx, std::try_to_lock);
     if (!one.owns_lock()) { fn(0, n); return; }   // (another thread uses the pool: do it here)
-    auto j = std::make_shared<Job>();
+    std::shared_ptr<Job> j;
+    try { j = std::make_shared<Job>(); }
+    catch (const std::bad_alloc&) { fn(0,n); return; }
     j->fn = &fn; j->n = n; j->chunk = (std::max)(minChunk, n / (g_threads * 4 + 4));
     { std::lock_guard<std::mutex> lk(g_mx); g_job = j; ++g_gen; }
     g_cv.notify_all();
@@ -123,11 +127,12 @@ void boxRows(const unsigned char* src, unsigned char* dst, int w, int ch, long l
 int hBox(const unsigned char* src, unsigned char* dst, int w, int h, int ch) {
     life::Inside in;
     Timed tm(g_tBox, g_nBox);
-    if (g_m->off || w <= 0 || h <= 0 || ch <= 0 || (long long)w * h < 65536) return oBox(src, dst, w, h, ch);
+    if (g_m->off || w <= 0 || h <= 0 || ch <= 0 || ch > 4 || (size_t)w > SIZE_MAX / 4 / ch / h || (long long)w * h < 65536) return oBox(src, dst, w, h, ch);
     auto mine = [&](unsigned char* out) { parallelFor(h, [&](long long a, long long b) { boxRows(src, out, w, ch, a, b); }, 32, 2); };   // (by rows)
     if (g_vBox > 0) {
         const size_t n = (size_t)w * h * ch;
-        std::vector<unsigned char> m(n);
+        std::vector<unsigned char> m;
+        try { m.resize(n); } catch (const std::exception&) { return oBox(src,dst,w,h,ch); }
         mine(m.data());
         const int r = oBox(src, dst, w, h, ch);
         if (memcmp(m.data(), dst, n)) fx::fail(*g_m, "box filter");
@@ -140,6 +145,7 @@ int hBox(const unsigned char* src, unsigned char* dst, int w, int h, int ch) {
 float hCov(const unsigned char* data, int w, int h, int fmt, float threshold, float scale) {
     life::Inside in;
     Timed tm(g_tCov, g_nCov);
+    if (w <= 0 || h <= 0 || w > INT_MAX / h) return oCov(data, w, h, fmt, threshold, scale);
     const int n = w * h;   // (as the game: 32-bit)
     if (g_m->off || (fmt != 0 && fmt != 2) || n < 65536) return oCov(data, w, h, fmt, threshold, scale);
     const int stride = fmt == 0 ? 4 : 1;
@@ -166,6 +172,7 @@ float hCov(const unsigned char* data, int w, int h, int fmt, float threshold, fl
 int hApply(unsigned char* data, int w, int h, int fmt, float scale) {
     life::Inside in;
     Timed tm(g_tApply, g_nApply);
+    if (w <= 0 || h <= 0 || w > INT_MAX / h) return oApply(data, w, h, fmt, scale);
     const int n = w * h;
     if (g_m->off || (fmt != 0 && fmt != 2) || n < 65536) return oApply(data, w, h, fmt, scale);
     auto mine = [&](unsigned char* out) {
@@ -188,7 +195,8 @@ int hApply(unsigned char* data, int w, int h, int fmt, float scale) {
     };
     const size_t bytes = (size_t)n * (fmt == 0 ? 4 : 1);
     if (g_vApply > 0) {
-        std::vector<unsigned char> m(bytes);
+        std::vector<unsigned char> m;
+        try { m.resize(bytes); } catch (const std::exception&) { return oApply(data,w,h,fmt,scale); }
         mine(m.data());
         const int r = oApply(data, w, h, fmt, scale);
         if (memcmp(m.data(), data + bytes, bytes)) fx::fail(*g_m, "alpha scale");
@@ -224,6 +232,7 @@ void install(fx::Module& m) {
     m.state = fx::kInstalled;
     logf("mip_threads: box filter, alpha coverage and alpha scale on %d threads (the first calls of each are compared)", g_threads + 1);
 }
+void wakeForShutdown() { g_cv.notify_all(); }
 void count(Counters& c) {
     static LARGE_INTEGER f{};
     if (!f.QuadPart) QueryPerformanceFrequency(&f);

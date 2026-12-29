@@ -1,4 +1,5 @@
 {
+ "mxbfix.dlo present - protection unverified": "Обнаружен mxbfix.dlo - защита не подтверждена",
  " - left alone": " - не тронуто",
  " of {0} active": " из {0} активно",
  "A replacement that ever gives a different result than the game's own code switches itself off for good (log: plugins\\mxb_fixes\\mxb_fixes.log). Load times: plugins\\mxb_fixes\\loads.log.": "Замена, которая хоть раз даст результат, отличающийся от результата собственного кода игры, навсегда отключается сама (журнал: plugins\\mxb_fixes\\mxb_fixes.log). Время загрузки: plugins\\mxb_fixes\\loads.log.",

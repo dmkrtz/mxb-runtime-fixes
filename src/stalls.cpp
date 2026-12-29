@@ -291,7 +291,8 @@ void install(fx::Module& m) {
         for (void* t : probe.targets) m.targets.push_back(t);   // (the module's own: switched with it)
     }
     m.state = fx::kInstalled;
-    life::spawn(watch);   // (started once; it only samples while the module is on)
+    if (!life::spawn(watch, [] { g_on = false; fx::fail(fx::module("stall_profiler"), "watch worker stopped"); }))
+        fx::fail(m, "cannot start watch worker");   // (started once; it only samples while the module is on)
 }
 
 void stats(char* out, size_t n) {

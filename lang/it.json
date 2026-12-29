@@ -1,4 +1,5 @@
 {
+ "mxbfix.dlo present - protection unverified": "mxbfix.dlo presente - protezione non verificata",
  " - left alone": " - lasciato com'è",
  " of {0} active": " di {0} attivi",
  "A replacement that ever gives a different result than the game's own code switches itself off for good (log: plugins\\mxb_fixes\\mxb_fixes.log). Load times: plugins\\mxb_fixes\\loads.log.": "Una sostituzione che dia mai un risultato diverso dal codice originale del gioco si disattiva da sola in modo permanente (log: plugins\\mxb_fixes\\mxb_fixes.log). Tempi di caricamento: plugins\\mxb_fixes\\loads.log.",

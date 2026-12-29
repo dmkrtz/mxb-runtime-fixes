@@ -58,8 +58,8 @@ bool g_swallowed[256];   // keys whose press went to the menu: their release mus
 void toggleModule(int i) {
     if (i < 0 || i >= fx::moduleCount()) return;
     fx::Module& m = fx::modules()[i];
-    const bool ok = fx::setLive(m, !m.running);   // at once: the hooks are enabled or disabled
-    fx::cfgSet("modules", m.id, m.running ? "1" : "0");
+    if (!fx::selectable(m)) return;
+    const bool ok = fx::changeSetting(m, !m.running);
     logf("menu: %s %s", m.id, ok ? (m.running ? "switched on" : "switched off") : "cannot be switched on");
 }
 void setOpen(bool on) {
@@ -326,11 +326,15 @@ std::string statusOf(const fx::Module& m, Color& c) {
     switch (m.state.load()) {
         case fx::kUnknownBuild: c = kOrange; return "unknown game build - left alone";
         case fx::kForeign: c = kOrange; return std::string("hooked by ") + (m.who[0] ? m.who : "another plugin") + " - left alone";
+        case fx::kDelegated: c = kOrange; return "mxbfix.dlo present - protection unverified";
         case fx::kAlreadyFixed: c = kGreen; return std::string("fixed by ") + (m.who[0] ? m.who : "another plugin");
         case fx::kHookFailed: c = kRed; return "hook failed - cannot be switched on";
         default: break;
     }
-    if (m.failed) { s = std::string("check failed - off (") + m.failNote + ")"; c = kRed; }
+    if (m.failed) { s = std::string("check failed - off (") + (m.noteReady ? m.failNote : "module unavailable") + ")"; c = kRed; }
+    else if (m.nextStart && crashfix::owns(m) && m.running != crashfix::written(m)) {
+        s = m.running ? "on from next start" : "active until restart"; c = kYellow;
+    }
     else if (!m.running) { s = "off"; c = kGrey; }
     else if (!m.needBits) { s = "on"; c = kGreen; }
     else if ((m.passed & m.needBits) == m.needBits) { s = "on - checked against the game's code"; c = kGreen; }
@@ -370,11 +374,11 @@ void drawMenu(int W, int H, POINT mouse, bool mouseMoved) {
         }
         Color c;
         const std::string st = statusOf(m, c);
-        text(tx, y, m.running ? "[x]" : "[ ]", m.running ? kWhite : kGrey);
+        text(tx, y, m.running && !m.failed ? "[x]" : "[ ]", m.running && !m.failed ? kWhite : kGrey);
         text(tx + 4 * f.cw, y, m.title, kWhite, 28);
         text(tx + 33 * f.cw, y, st, c, (size_t)cols - 33);
         char numbers[200] = "";
-        if (m.running && m.state == fx::kInstalled && m.stats) m.stats(numbers, sizeof numbers);
+        if (fx::activeNow(m) && m.stats) m.stats(numbers, sizeof numbers);
         text(tx + 4 * f.cw, y + lh, numbers[0] ? numbers : m.about, kDim, (size_t)cols - 4);
     }
     y += lh / 2;
@@ -472,7 +476,7 @@ void draw(HDC dc) {
                 const fx::Module& m = fx::modules()[i];
                 if (!strcmp(m.id, "stall_profiler")) continue;
                 ++all;
-                on += m.running;
+                on += fx::activeNow(m);
             }
             char b[120];
             snprintf(b, sizeof b, "MXB Runtime Fixes: %d of %d fixes on - menu: %s", on, all, g_hotkeyName.c_str());

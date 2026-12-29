@@ -174,17 +174,23 @@ void toggled(bool on) {
     g_on = on;
     if (!on) { if (!g_thread) restore(); return; }
     if (g_thread.exchange(true)) return;
-    life::spawn([] {
+    if (!life::spawn([] {
         bool haveLease = false;
-        while (!life::quitting()) {
+        try { while (!life::quitting()) {
             Sleep(100);
             if (g_on && !g_inEvent) tick(haveLease);
             else if (!g_on && owned) restore();
+        } } catch (...) {
+            g_on = false;
+            fx::fail(fx::module("anim_length"), "animation worker stopped");
         }
         restore();
         if (haveLease && lease) ReleaseSemaphore(lease, 1, nullptr);
         g_thread = false;
-    });
+    })) {
+        g_thread = false; g_on = false;
+        fx::fail(fx::module("anim_length"), "cannot start animation worker");
+    }
 }
 // the game loaded / left a track event: nothing to follow on a track
 void event(bool inEvent) { g_inEvent = inEvent; }

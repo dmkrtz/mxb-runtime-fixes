@@ -2,6 +2,8 @@
 // (mxbui_plugin_api.h). Without MXB-UI the plugin keeps its own menu (overlay.cpp, F7).
 // One switch per module with its state after the name; a switch takes effect at once (the crash fixes: at the next game start).
 #include "common.h"
+#include "health.h"
+#include <psapi.h>
 #include "mxbui_plugin_api.h"
 
 // updates through MXB-UI (mxbui_plugin_api.h "Updates"): MXB-UI offers this plugin's update in its update window and replaces
@@ -48,6 +50,7 @@ std::string state(const fx::Module& m) {
     switch (m.state.load()) {
     case fx::kUnknownBuild: return "not in this game build - left alone";
     case fx::kForeign: return "hooked by " + who + " - left alone";
+    case fx::kDelegated: return "mxbfix.dlo present - protection unverified";
     case fx::kAlreadyFixed: return "fixed by " + who;
     case fx::kHookFailed: return "could not hook - off";
     default: break;
@@ -64,10 +67,9 @@ std::string state(const fx::Module& m) {
     return (m.passed.load() & m.needBits) == m.needBits ? "on - checked against the game's code" : "on - checking the first calls";
 }
 void toggle(std::string& j, const fx::Module& m) {
-    const int st = m.state.load();
-    const bool usable = !m.failed && st != fx::kUnknownBuild && st != fx::kForeign && st != fx::kAlreadyFixed && st != fx::kHookFailed;
+    const bool usable = fx::selectable(m);
     char stats[256] = "";
-    if (m.stats && m.running) m.stats(stats, sizeof stats);
+    if (m.stats && fx::activeNow(m)) m.stats(stats, sizeof stats);
     std::string tip = std::string(m.about) + ".";
     if (stats[0]) tip += std::string("\n") + stats;
     j += "{\"type\":\"toggle\",\"id\":"; esc(j, m.id);
@@ -80,13 +82,54 @@ void toggle(std::string& j, const fx::Module& m) {
 void note(std::string& j, const char* text) { j += "{\"type\":\"note\",\"text\":"; esc(j, text); j += "},"; }
 void heading(std::string& j, const char* text) { j += "{\"type\":\"heading\",\"label\":"; esc(j, text); j += "},"; }
 
+// Only the render tick mutates the sample window. The settings callback reads atomic snapshots.
+static std::atomic<int> privateMiB{0}, growthMiB{0}, warning{0};
+static std::atomic<bool> alerts{true}, measured{false}, overhaul{false};
+static bool monitor() noexcept {
+    static std::atomic_flag sampling = ATOMIC_FLAG_INIT;
+    if (sampling.test_and_set()) return false;
+    struct Release { std::atomic_flag& flag; ~Release() { flag.clear(); } } release{sampling};
+    static health::Trend window;
+    static unsigned seen=0;
+    static ULONGLONG next=0, warm=0;
+    const auto now=GetTickCount64();
+    const unsigned epoch=health::phase.load();
+    const bool changed=epoch!=seen;
+    if (changed) {
+        seen=epoch; window={}; next=0; warm=now+120000;
+        if (epoch&1u) { measured=false; warning=0; growthMiB=0; }
+    }
+    if (now<next) return false;
+    const bool first=next==0;
+    next=now+30000;
+    PROCESS_MEMORY_COUNTERS_EX pm{};
+    pm.cb=sizeof(pm);
+    if (!GetProcessMemoryInfo(GetCurrentProcess(),reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&pm),sizeof(pm))) {
+        privateMiB=0; window={}; measured=false; warning=0; return changed;
+    }
+    privateMiB=int(pm.PrivateUsage>>20);
+    const int old=warning;
+    if ((epoch&1u) && now>=warm) {
+        window.sample(now,pm.PrivateUsage>>10);
+        measured=window.count==health::Trend::N;
+        growthMiB=window.growth;
+        warning=window.sustained ? 1 : 0;
+        overhaul=GetModuleHandleW(L"overhaul64.dlo")!=nullptr;
+    }
+    MEMORYSTATUSEX mem{}; mem.dwLength=sizeof(mem);
+    if (GlobalMemoryStatusEx(&mem) && mem.ullTotalPageFile &&
+        mem.ullAvailPageFile < (256ull<<20) && mem.ullAvailPageFile < mem.ullTotalPageFile/20)
+        warning=2;
+    else if (warning==2) warning=measured && growthMiB>=10 && window.sustained ? 1 : 0;
+    return first || old!=warning;
+}
 std::string describe() {
     int on = 0, all = 0;
     for (int i = 0; i < fx::moduleCount(); ++i) {
         const fx::Module& m = fx::modules()[i];
         if (!strcmp(m.id, "stall_profiler")) continue;
         ++all;
-        if (m.running || (isCrash(m) && crashfix::owns(m) && crashfix::written(m))) ++on;
+        if (fx::activeNow(m)) ++on;
     }
     std::string j = "{\"pages\":[";
     // ---- Loading and menus
@@ -127,6 +170,17 @@ std::string describe() {
     note(j, "MX Bikes is made by PiBoSo. This plugin is not affiliated with PiBoSo.");
     j.back() = ']'; j += "}],";
     j += "\"status\":"; esc(j, std::to_string(on) + " of " + std::to_string(all) + " active");
+    char info[384];
+    int guards=0, failed=0, delegated=0;
+    for (int i=0;i<fx::moduleCount();++i) {
+        const auto& m=fx::modules()[i];
+        guards+=isCrash(m) && fx::activeNow(m);
+        failed+=m.failed.load();
+        delegated+=m.state==fx::kDelegated;
+    }
+    snprintf(info,sizeof info,",\"stability\":{\"version\":1,\"mb\":%d,\"growth\":%d,\"measured\":%d,\"level\":%d,\"overhaul\":%d,\"alerts\":%d,\"guards\":%d,\"failed\":%d,\"delegated\":%d,\"session\":%lu}",
+             privateMiB.load(),growthMiB.load(),int(measured.load()),warning.load(),int(overhaul.load()),int(alerts.load()),guards,failed,delegated,GetCurrentProcessId());
+    j+=info;
     if (!g_lang.empty() && g_lang != g_langSent) {
         if (const char* lj = langJson(g_lang)) { j += ",\"lang\":{"; esc(j, g_lang); j += ":"; j += lj; j += "}"; }
         g_langSent = g_lang;
@@ -148,19 +202,29 @@ void onEvent(int, const char* ev, void*) {
     const char* e = strchr(idp, '"');
     if (!e || e - idp > 40) return;
     const std::string id(idp, e - idp);
-    const bool on = strstr(ev, "\"value\":true") != nullptr;
+    const char* value = strstr(ev, "\"value\":");
+    if (!value || strstr(value + 8, "\"value\":")) return;
+    value += 8;
+    const bool on = !strncmp(value, "true", 4);
+    if (!on && strncmp(value, "false", 5)) return;
+    const char end = value[on ? 4 : 5];
+    if (end != ',' && end != '}') return;
+    if (id=="memory_alerts") {
+        if (fx::cfgSet("ui","memory_alerts",on?"1":"0")) alerts=on;
+        publish(); return;
+    }
     for (int i = 0; i < fx::moduleCount(); ++i) {
         fx::Module& m = fx::modules()[i];
-        if (id != m.id) continue;
-        fx::cfgSet("modules", m.id, on ? "1" : "0");
+        if (id != m.id || !fx::changeSetting(m, on)) continue;
         logf("%s: switched %s in MXB-UI", m.id, on ? "on" : "off");
-        fx::setLive(m, on);
+        break;
     }
     publish();
 }
 }  // namespace
 
 bool start() {
+    alerts=fx::cfgInt("ui","memory_alerts",1)!=0;
     g_api = MXBUI_Load();
     if (!g_api) return false;
     g_h = g_api->Register("mxb-fixes", "MXB Runtime Fixes", MXB_FIXES_VERSION, "insane / dmkrtz");
@@ -171,12 +235,14 @@ bool start() {
 }
 void publish() {
     if (!g_api || g_h <= 0) return;
-    g_api->Publish(g_h, describe().c_str());
+    try { g_api->Publish(g_h, describe().c_str()); } catch (...) { logf("settings: update skipped"); }
     g_lastPublish = GetTickCount();
 }
 // every frame (the game's drawing thread): the numbers and states anew every 2 s while the page shows this plugin
 void tick() {
-    if (!g_api || g_h <= 0 || GetTickCount() - g_lastPublish < 2000) return;
+    if (!g_api || g_h <= 0 || life::quitting()) return;
+    if (monitor()) { publish(); return; }
+    if (GetTickCount() - g_lastPublish < 2000) return;
     g_lastPublish = GetTickCount();
     if (g_api->IsShown(g_h)) publish();
 }

@@ -2,6 +2,15 @@
 
 All notable changes, newest first.
 
+## 1.0.16 - 2026-12-29
+- New **Stability** page with MXB-UI 1.2.31. Check private memory, ten-minute growth and active crash guards. Memory alerts are on by default and can be turned off separately.
+- Screen out isolated allocation spikes. A sustained rise can prompt a comparison run. A low system commit budget triggers a separate warning.
+- Recover from worker startup failures and unavailable texture comparison buffers. Wake texture workers on shutdown.
+- Failed settings writes roll back. A failed migration keeps the original settings. Invalid or duplicate boolean values are ignored.
+- Optional performance modules that fail checks in two separate completed sessions on the same game and plugin build stay off until re-enabled. Crash guards are excluded.
+- Correct the counts for delayed activation, removal and failed modules. Overlapping guards are marked unverified when xAmped MXBFix is present. The crash in MXB-UI #45 remains under investigation.
+- The source installation helper offers a reversible, opt-in rename for the verified xAmped MXBFix 0.1.8 file. Loading Runtime Fixes alone leaves it in place.
+
 ## 1.0.15 - 2026-12-26
 - **Animation phase fix is now actually written** (`crash_anim_phase`, on by default; MXB-UI issue #36): since 1.0.13 the plugin found the spot in the game but never wrote the patch, because the module was not wired to the patch writer like the other crash fixes. It is now written at the game start. Not yet confirmed in a game run.
 

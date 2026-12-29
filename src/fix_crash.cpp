@@ -6,7 +6,7 @@
 // works on other builds - only where the faulty code is still there:
 //   - every spot must be found EXACTLY ONCE in the game's code (and a fix's partner spots exactly where they belong), else the fix
 //     stays off and the log says why - nothing is written on a guess;
-//   - mxbfix.dlo in the plugins folder: its fixes are left to it ("fixed by mxbfix.dlo") - it loads after this plugin;
+//   - mxbfix.dlo in the plugins folder: its fixes are left to it (unverified) - it loads after this plugin;
 //   - a spot that already holds the fixed bytes (another plugin, or a game update) is left alone: "already fixed";
 //   - all spots of a fix are checked before any byte is written, then written together (all or nothing);
 //   - every write has the length of the original instructions; addresses inside a rewritten block are worked out at the spot found.
@@ -260,12 +260,12 @@ void install(fx::Module& m) {
     Fix* f = fixOf(m);
     if (!f) return;
     m.nextStart = true;
-    // mxbfix.dlo in the plugins folder: these are its fixes - it loads after this plugin and writes them itself
+    // mxbfix.dlo in the plugins folder: these are its fixes - it may load later, so do not claim the patch is active
     const std::string other = f->ownFix ? std::string() : fx::knownFixPlugin();
     if (!other.empty()) {
-        m.state = fx::kAlreadyFixed;
+        m.state = fx::kDelegated;
         strncpy(m.who, other.c_str(), sizeof m.who - 1);
-        logf("%s: left to %s (it fixes the same)", m.id, m.who);
+        logf("%s: not applied by Runtime Fixes: %s present, protection unverified", m.id, m.who);
         return;
     }
     Found found = f->find();

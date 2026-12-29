@@ -7,10 +7,13 @@
 #include <cstddef>
 #include <string>
 #include <thread>
+#include <process.h>
+#include <memory>
+#include <new>
 #include <utility>
 #include <vector>
 
-#define MXB_FIXES_VERSION "1.0.15"
+#define MXB_FIXES_VERSION "1.0.16"
 
 void logf(const char* fmt, ...);
 
@@ -24,13 +27,26 @@ inline std::atomic<int> g_inside{0};    // game threads inside our hooks / windo
 
 inline bool quitting() { return g_quit; }
 
-template <class F>
-void spawn(F f) {
+struct Task { void (*run)(); void (*onError)(); };
+inline unsigned __stdcall runTask(void* arg) noexcept {
+    struct Done { ~Done() { --g_running; } } done;
+    std::unique_ptr<Task> task(static_cast<Task*>(arg));
+    try { task->run(); }
+    catch (...) {
+        logf("background worker stopped after a C++ exception");
+        if (task->onError) try { task->onError(); } catch (...) { logf("worker cleanup failed"); }
+    }
+    return 0;
+}
+inline bool spawn(void (*run)(), void (*onError)() = nullptr) noexcept {
+    if (!run || quitting()) return false;
+    auto* task = new(std::nothrow) Task{run,onError};
+    if (!task) return false;
     ++g_running;
-    std::thread([f = std::move(f)]() mutable {
-        f();
-        --g_running;
-    }).detach();
+    const auto h = _beginthreadex(nullptr, 0, runTask, task, 0, nullptr);
+    if (!h) { delete task; --g_running; logf("worker could not start"); return false; }
+    CloseHandle(reinterpret_cast<HANDLE>(h));
+    return true;
 }
 
 struct Inside {
@@ -47,7 +63,8 @@ enum Install : int {
     kUnknownBuild,       // the game's code is not the known one: left alone
     kForeign,            // the game's code starts with a jump: another plugin hooked it already - left alone
     kHookFailed,         // MinHook could not place the hook
-    kAlreadyFixed,       // the game's code already holds the fix (another plugin such as mxbfix, or the game itself)
+    kAlreadyFixed,       // confirmed by the existing fix signature
+    kDelegated,          // another plugin is present, protection not verified
 };
 
 struct Module {
@@ -60,7 +77,7 @@ struct Module {
     int needBits;         // every check that must pass before the module counts as verified (0: nothing to compare)
     void (*toggled)(bool on) = nullptr;       // side effects of switching: caches, patches, watch threads (may be null)
 
-    bool running = false;   // active now: its hooks are enabled (or its patch is in)
+    std::atomic<bool> running{false};   // active now: its hooks are enabled (or its patch is in)
     bool known = false;     // this game build passed every check of this module before: fewer calls are compared
     bool installedOnce = false;
     std::vector<void*> targets;   // the MinHook targets of this module (enabled / disabled together)
@@ -69,6 +86,7 @@ struct Module {
     std::atomic<bool> failed{false};   // a check saw a difference
     std::atomic<bool> off{false};      // every hook of the module passes straight on to the game's own code
     std::atomic<bool> noted{false};    // "this build passed" was written to the config
+    std::atomic<bool> noteReady{false};
     char failNote[64] = "";
     char who[64] = "";                 // kForeign / kAlreadyFixed: which plugin (e.g. "mxbfix.dlo"), if known
     bool nextStart = false;            // a patch that stays until the game ends: switching takes effect at the next game start
@@ -122,7 +140,7 @@ void fail(Module& m, const char* what);
 // ---------- config (plugins\mxb_fixes\mxb_fixes.ini) ----------
 int cfgInt(const char* section, const char* key, int def);
 std::string cfgStr(const char* section, const char* key, const char* def);
-void cfgSet(const char* section, const char* key, const char* value);
+bool cfgSet(const char* section, const char* key, const char* value);
 }  // namespace fx
 
 // ---------- counters (the load log takes them at every frame and logs the difference) ----------
@@ -149,7 +167,7 @@ namespace checksum { void install(fx::Module&); void stats(char*, size_t); void 
 namespace zlibfix { void install(fx::Module&); void stats(char*, size_t); void toggled(bool on); void count(Counters&); }
 namespace arcread { void install(fx::Module&); void stats(char*, size_t); void count(Counters&); }
 namespace archive_cache { void install(fx::Module&); void stats(char*, size_t); void toggled(bool on); void count(Counters&); }
-namespace mipfast { void install(fx::Module&); void stats(char*, size_t); void count(Counters&); }
+namespace mipfast { void wakeForShutdown(); void install(fx::Module&); void stats(char*, size_t); void count(Counters&); }
 namespace splash { void install(fx::Module&); void toggled(bool on); }
 namespace animlength { void install(fx::Module&); void toggled(bool on); void stats(char*, size_t); void event(bool inEvent); }
 namespace stalls {
@@ -173,5 +191,24 @@ int longestMs();
 }
 namespace overlay { bool install(bool menu); void uninstall(); bool detached(); }
 namespace crashfix { void install(fx::Module&); void toggled(fx::Module&, bool on); bool written(const fx::Module&); bool owns(const fx::Module&); void startupDone(); }
+namespace fx {
+inline bool selectable(const Module& m) {
+    const int st = m.state.load();
+    return !m.failed && (st == kNotInstalled || st == kInstalled);
+}
+inline bool changeSetting(Module& m, bool on) {
+    if (!selectable(m)) return false;
+    const bool before = m.running;
+    if (!setLive(m, on)) return false;
+    if (cfgSet("modules", m.id, on ? "1" : "0")) return true;
+    if (!setLive(m, before)) logf("%s: rollback failed", m.id);
+    return false;
+}
+inline bool activeNow(const Module& m) {
+    if (m.failed || m.state != kInstalled) return false;
+    if (m.nextStart && crashfix::owns(m)) return crashfix::written(m);
+    return m.running && !m.off;
+}
+}
 namespace crashguard { void installJoin(fx::Module&); void installTexture(fx::Module&); void stats(char*, size_t); void selfTestTick(); }
 namespace ui { bool start(); void publish(); void tick(); void stop(); }   // the settings in MXB-UI (Settings > Plugins), if MXB-UI is there

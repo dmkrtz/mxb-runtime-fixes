@@ -1,4 +1,5 @@
 {
+ "mxbfix.dlo present - protection unverified": "mxbfix.dlo havaittu - suojausta ei ole vahvistettu",
  " - left alone": " - jätetty rauhaan",
  " of {0} active": " / {0} aktiivista",
  "A replacement that ever gives a different result than the game's own code switches itself off for good (log: plugins\\mxb_fixes\\mxb_fixes.log). Load times: plugins\\mxb_fixes\\loads.log.": "Korvaus, joka antaa koskaan eri tuloksen kuin pelin oma koodi, kytkeytyy pysyvästi itse pois (loki: plugins\\mxb_fixes\\mxb_fixes.log). Latausajat: plugins\\mxb_fixes\\loads.log.",

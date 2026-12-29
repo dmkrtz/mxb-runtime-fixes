@@ -11,6 +11,14 @@ One file, `mxb_fixes.dlo`, in the game's `plugins` folder (its notices in `plugi
 **Settings > Plugins > MXB Runtime Fixes** (MXB-UI). Without MXB-UI the plugin
 has a small menu of its own (**F7**).
 
+## Memory alerts and crash protection
+
+With MXB-UI 1.2.31, open **Settings > Plugins > MXB Runtime Fixes > Stability** in the menu. The page shows the current private memory of MX Bikes, its recent change, and the number of active guards. Check failed or delegated modules here before assuming a guard is active.
+
+**Memory alerts** starts enabled. Turning it off leaves crash protection active. After two minutes on track, the plugin samples private memory every 30 seconds in a fixed 21-entry buffer. A rise of at least 10 MiB over ten minutes must span both halves and several increments. One large allocation alone cannot trigger the trend alert. A separate warning can appear when available system commit falls below both 256 MiB and 5% of the limit.
+
+Alerts wait for a free menu or pit screen. **Later** pauses the alert for ten minutes. **OK** acknowledges this severity for the session. A trend alone cannot identify a faulty plugin. Save your progress and restart if system memory is low.
+
 ## Only where it is needed
 
 Every fix finds its place in the game's code by a **pattern of bytes** (with the jump distances and addresses inside left
@@ -19,8 +27,8 @@ of the checksum. So a fix does nothing when:
 
 - the place is **not there exactly once** ("not in this game build - left alone"): the game changed it, maybe fixed it itself ;
 - **another plugin hooked it** first ("hooked by ... - left alone");
-- it is **fixed already** - by [mxbfix](https://github.com/xAmped/mxbfix) (its fixes are left to it when `mxbfix.dlo` is in the
-  plugins folder), by another plugin or by the game ("fixed by ...").
+- the fix was detected in the game code ("fixed by ...").
+- [mxbfix](https://github.com/xAmped/mxbfix) is present. Runtime Fixes skips the overlapping changes to avoid applying them twice. The status shows “protection unverified” because plugin presence alone cannot confirm which guards are enabled.
 
 The patterns were made from the game's build **beta21g** and match exactly once in the Steam game and in the standalone game.
 
@@ -135,3 +143,13 @@ third_party/               MinHook 1.3.4, zlib 1.2.11 (inflate part), libdeflate
 Source-available: read, review and build to verify - see [LICENSE](LICENSE). Third-party parts: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 MX Bikes is made by PiBoSo. This project is not affiliated with PiBoSo.
+
+### Switching from xAmped MXBFix
+
+On Steam build 6B09C7BA, MXBFix 0.1.8 reported four overlapping fixes inactive while Runtime Fixes skipped them. Cancelling a second offline load reproduced MXB-UI #45. Close the game first. The source installer (build.ps1 -Install) offers to rename the verified 0.1.8 file to mxbfix.dlo.disabled. A standalone .dlo update does not run this step. For an existing installation use PowerShell in this repository.
+
+```powershell
+.\tools\Switch-MxbFix.ps1 -Game 'C:\Program Files (x86)\Steam\steamapps\common\MX Bikes'
+```
+
+Add -WhatIf to preview or -Restore to undo. Restoring can bring the conflict back. Disabling MXBFix also stops its crash reporting and trainer repair. Settings and saved reports are retained. Other builds and existing backups are left alone. Check the Runtime Fixes startup log for module crash_trainer_cleanup on after restart.

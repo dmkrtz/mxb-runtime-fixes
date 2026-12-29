@@ -1,6 +1,7 @@
 // MXB Runtime Fixes - the plugin the game loads (mxb_fixes.dlo): log, config, the module list,
 // and the MX Bikes plugin interface. The fixes themselves are in the other files, one per module.
 #include "common.h"
+#include "health.h"
 #include "mxb_api.h"
 
 #include <MinHook.h>
@@ -79,7 +80,11 @@ std::string cfgStr(const char* section, const char* key, const char* def) {
     GetPrivateProfileStringA(section, key, def, b, sizeof b, g_configIni.c_str());
     return b;
 }
-void cfgSet(const char* section, const char* key, const char* value) { WritePrivateProfileStringA(section, key, value, g_configIni.c_str()); }
+bool cfgSet(const char* section, const char* key, const char* value) {
+    if (WritePrivateProfileStringA(section, key, value, g_configIni.c_str())) return true;
+    logf("config: could not save [%s] %s (Windows %lu)", section, key, GetLastError());
+    return false;
+}
 
 bool readable(const void* p, size_t n) {
     const unsigned char* q = (const unsigned char*)p;
@@ -103,8 +108,11 @@ std::string moduleAt(const void* p) {
 std::string knownFixPlugin() {
     static const char* const kKnown[] = {"mxbfix.dlo"};
     const std::string& plugins = g_pluginsDir;
-    for (const char* k : kKnown)
-        if (GetModuleHandleA(k) || GetFileAttributesA((plugins + "\\" + k).c_str()) != INVALID_FILE_ATTRIBUTES) return k;
+    for (const char* k : kKnown) {
+        if (GetModuleHandleA(k)) return k;
+        const DWORD attrs = GetFileAttributesA((plugins + "\\" + k).c_str());
+        if (attrs != INVALID_FILE_ATTRIBUTES && !(attrs & FILE_ATTRIBUTE_DIRECTORY)) return k;
+    }
     return "";
 }
 
@@ -227,22 +235,30 @@ bool hook(Module& m, void* target, void* detour, void** original) {
 }
 bool setLive(Module& m, bool on) {
     if (on) {
-        if (m.running) return true;
         if (m.failed) { logf("%s: cannot be switched on: a check failed earlier in this session", m.id); return false; }
+        if (m.running) return true;
         if (!m.installedOnce) {
             m.installedOnce = true;
-            m.install(m);
+            try { m.install(m); }
+            catch (...) {
+                m.off = true; m.failed = true;
+                logf("%s: exception during installation, leaving module off", m.id);
+                return false;
+            }
         }
+        if (m.failed) { m.off = true; return false; }
         if (m.state != kInstalled) { logf("%s: cannot be switched on (state %d)", m.id, m.state.load()); return false; }
         m.off = false;
-        if (m.toggled) m.toggled(true);   // (caches, patches, watch threads: before the hooks take calls)
+        try { if (m.toggled) m.toggled(true); }
+        catch (...) { m.failed = true; logf("%s: activation callback failed", m.id); }   // (caches, patches, watch threads: before the hooks take calls)
+        if (m.failed) { m.off = true; m.running = false; if (m.toggled) try { m.toggled(false); } catch (...) { m.failed = true; logf("%s: cleanup failed", m.id); } return false; }
         // every hook of the module must go on - one that fails takes the module back off (never half enabled)
         size_t on = 0; MH_STATUS bad = MH_OK;
         for (void* t : m.targets) { const MH_STATUS st = MH_EnableHook(t); if (st != MH_OK && st != MH_ERROR_ENABLED) { bad = st; break; } on++; }
         if (bad != MH_OK) {
             for (size_t i = 0; i < on; i++) MH_DisableHook(m.targets[i]);
             m.off = true; m.failed = true;
-            if (m.toggled) m.toggled(false);
+            if (m.toggled) try { m.toggled(false); } catch (...) { m.failed = true; logf("%s: cleanup failed", m.id); }
             logf("%s: a hook could not be switched on (MinHook %d) - the module stays off", m.id, (int)bad);
             return false;
         }
@@ -254,16 +270,33 @@ bool setLive(Module& m, bool on) {
     // The hooks stay in place: a switched-off module passes every call straight on to the game's own
     // code (m.off). Disabling them would write the game's bytes back over another plugin's hook on the same function.
     m.off = true;
-    if (m.toggled) m.toggled(false);
+    if (m.toggled) try { m.toggled(false); } catch (...) { m.failed = true; logf("%s: cleanup failed", m.id); }
     m.running = false;
     logf("%s: off", m.id);
-    return true;
+    return !m.failed;
+}
+void recordChecks(const Module& m, const std::string& build) {
+    if (!m.needBits || !m.installedOnce || !strncmp(m.id, "crash_", 6) || build.empty()) return;
+    if (!m.failed && !m.noted) return;
+    const auto previous = cfgStr("failed_check", m.id, "");
+    if (!m.failed) {
+        if (!previous.empty()) cfgSet("failed_check", m.id, nullptr);
+        return;
+    }
+    const std::string key = build + "/" MXB_FIXES_VERSION;
+    if (previous != key) { cfgSet("failed_check", m.id, key.c_str()); return; }
+    if (cfgSet("modules", m.id, "0")) {
+        cfgSet("failed_check", m.id, nullptr);
+        logf("%s: failed twice on %s, switched off until manually enabled", m.id, key.c_str());
+    }
 }
 void pass(Module& m, int bit, const char* what) {
     const int now = m.passed.fetch_or(bit) | bit;
     logf("%s: %s: checked against the game's own code, all equal", m.id, what);
     if ((now & m.needBits) == m.needBits && !m.failed && !m.noted.exchange(true)) {
         if (!m.known) cfgSet("verified", m.id, g_buildKey.c_str());
+        // A concurrent comparison can fail while the successful check is being saved.
+        if (m.failed) { cfgSet("verified", m.id, ""); return; }
         logf("%s: every check passed for game build %s%s", m.id, g_buildKey.c_str(), m.known ? "" : " - noted (later starts compare only a few calls)");
     }
 }
@@ -271,8 +304,9 @@ void fail(Module& m, const char* what) {
     m.off = true;
     if (m.failed.exchange(true)) return;
     strncpy(m.failNote, what, sizeof m.failNote - 1);
+    m.noteReady = true;
     cfgSet("verified", m.id, "");
-    logf("%s: %s: DIFFERENT from the game's own code - the module is off, the game's own code is used", m.id, what);
+    logf("%s: %s - module disabled for this session", m.id, what);
 }
 }  // namespace fx
 
@@ -351,6 +385,11 @@ EXPORT int Startup(char* /*szSavePath*/) {
     g_buildKey = makeBuildKey();
     logf("MXB Runtime Fixes %s starting - game build %s", MXB_FIXES_VERSION, g_buildKey.c_str());
     writeDefaultConfig();
+    for (const char* name : {"mxbfix.dlo", "overhaul64.dlo", "mxb_fpvdrone.dlo", "mxb_htmlui.dlo"}) {
+        const DWORD a = GetFileAttributesA((g_pluginsDir + "\\" + name).c_str());
+        if (a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY))
+            logf("compatibility: %s %s", name, GetModuleHandleA(name) ? "loaded at startup" : "present, load status unknown");
+    }
 
     if (MH_Initialize() != MH_OK) { logf("ERROR: MinHook could not be initialised - nothing is changed"); return kRate; }
     wireModules();
@@ -359,22 +398,23 @@ EXPORT int Startup(char* /*szSavePath*/) {
     // 1.0.3: the module "rc4" is called "archive_read" - its switch and its checked builds taken over once
     {
         const std::string was = fx::cfgStr("modules", "rc4", "");
-        if (!was.empty() && fx::cfgStr("modules", "archive_read", "").empty()) fx::cfgSet("modules", "archive_read", was.c_str());
         const std::string ver = fx::cfgStr("verified", "rc4", "");
-        if (!ver.empty() && fx::cfgStr("verified", "archive_read", "").empty()) fx::cfgSet("verified", "archive_read", ver.c_str());
-        if (!was.empty()) WritePrivateProfileStringA("modules", "rc4", nullptr, g_configIni.c_str());
-        if (!ver.empty()) WritePrivateProfileStringA("verified", "rc4", nullptr, g_configIni.c_str());
+        for (const char* section : {"modules", "verified"}) {
+            const auto& prior = !strcmp(section, "modules") ? was : ver;
+            if (prior.empty()) continue;
+            if (!fx::cfgStr(section, "archive_read", "").empty() || fx::cfgSet(section, "archive_read", prior.c_str()))
+                fx::cfgSet(section, "rc4", nullptr);
+        }
     }
     // 1.0.1: the fixes that touch the physics are off by default - switched off once in older configs
     if (!fx::cfgInt("migrate", "gameplay_off", 0)) {
-        fx::cfgSet("modules", "crash_ground_nan", "0");
-        fx::cfgSet("modules", "crash_fence_nan", "0");
-        fx::cfgSet("migrate", "gameplay_off", "1");
+        if (fx::cfgSet("modules", "crash_ground_nan", "0") && fx::cfgSet("modules", "crash_fence_nan", "0"))
+            fx::cfgSet("migrate", "gameplay_off", "1");
     }
     // 1.0.13: the rider-position fix (MXB-UI issue #40) is on by default - switched on once in older configs
     if (!fx::cfgInt("migrate", "ground_nan_on", 0)) {
-        fx::cfgSet("modules", "crash_ground_nan", "1");
-        fx::cfgSet("migrate", "ground_nan_on", "1");
+        if (fx::cfgInt("migrate", "gameplay_off", 0) && fx::cfgSet("modules", "crash_ground_nan", "1"))
+            fx::cfgSet("migrate", "ground_nan_on", "1");
     }
     for (fx::Module& m : g_modules) {
         const bool want = fx::cfgInt("modules", m.id, m.defaultOn ? 1 : 0) != 0;
@@ -384,8 +424,8 @@ EXPORT int Startup(char* /*szSavePath*/) {
         fx::setLive(m, true);
     }
     for (const fx::Module& m : g_modules) {
-        static const char* names[] = {"off", "on", "unknown game build - left alone", "hooked by another plugin - left alone", "hook failed - off", "already fixed"};
-        logf("module %-22s %s%s%s", m.id, names[m.state.load()], m.who[0] ? " - " : "", m.who);
+        static const char* names[] = {"off", "on", "unknown game build - left alone", "hooked by another plugin - left alone", "hook failed - off", "already fixed", "delegated, protection unverified"};
+        logf("module %-22s %s%s%s", m.id, m.failed ? "failed - off" : names[m.state.load()], m.who[0] ? " - " : "", m.who);
     }
     crashfix::startupDone();
     loadlog::start();
@@ -396,12 +436,19 @@ EXPORT int Startup(char* /*szSavePath*/) {
 EXPORT void Shutdown() {
     if (!g_started) return;
     life::g_quit = true;
+    mipfast::wakeForShutdown();
     // Hooks off: new calls go straight to the game's functions. MH_Uninitialize is NOT called: it
     // frees the trampolines a game thread inside one of our hooks still returns through.
     MH_DisableHook(MH_ALL_HOOKS);
     ui::stop();
     overlay::uninstall();
     for (int i = 0; i < 200 && (life::g_running > 0 || life::g_inside > 0); ++i) Sleep(10);
+    if (life::g_running || life::g_inside) {
+        logf("shutdown: still busy (workers=%d callbacks=%d), skipping summary", life::g_running.load(), life::g_inside.load());
+        return;
+    }
+    // Only completed sessions count. Never disable a crash guard by this policy.
+    for (const auto& m : g_modules) fx::recordChecks(m, g_buildKey);
     loadlog::summary();
     logf("shutdown");
     std::lock_guard<std::mutex> lk(g_logMx);
@@ -415,11 +462,11 @@ EXPORT void EventInit(void* p, int size) {   // a track with a bike was loaded: 
     animlength::event(true);   // (a track: no menu animation to follow)
     loadlog::event(e->m_szTrackName, e->m_szBikeName);
 }
-EXPORT void EventDeinit() { if (g_started) animlength::event(false); }
+EXPORT void EventDeinit() { health::riding(false); if (g_started) animlength::event(false); }
 EXPORT void RunInit(void*, int) {}
-EXPORT void RunDeinit() {}
-EXPORT void RunStart() {}
-EXPORT void RunStop() {}
+EXPORT void RunDeinit() { health::riding(false); }
+EXPORT void RunStart() { health::riding(true); }
+EXPORT void RunStop() { health::riding(false); }
 EXPORT void RunLap(void*, int) {}
 EXPORT void RunSplit(void*, int) {}
 EXPORT void RunTelemetry(void*, int, float, float) {}
