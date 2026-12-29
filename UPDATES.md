@@ -19,9 +19,13 @@ Settings > Interface > Updates: one channel for all plugins, or per plugin under
 - SHA-256 and size of the ZIP must match; only the plugin's own files (`files` in `MXBUI_UPDATE_INFO`) are written.
 - MXB Runtime Fixes uses exactly the same interface as any third-party plugin (`MXBUI_UpdateInfo`); see [Plugin updates for authors](https://github.com/dmkrtz/mxb-ui/blob/main/documentation/PLUGIN-UPDATES-FOR-AUTHORS.md).
 
+## Release ZIP and update ZIP
+
+The Stable release ZIP contains a `plugins` directory and licence notices. Extract it into the MX Bikes root directory. The smaller update ZIP contains `mxb_fixes.dlo` at its root. Extract that one into `plugins` with MX Bikes closed. The archives have different hashes. Use the matching release checksum list or signed update description. Restart the game for a new build to take effect.
+
 ## Installing by hand
 
-Download the ZIP of the channel's `version` from the release `updates`, close the game, unpack it into the game's `plugins` folder (the entries of the ZIP are the plugin's files). Check the SHA-256 from the description if you like.
+Download the ZIP of the channel's `version` from the release `updates`, close the game, unpack it into the game's `plugins` folder (the entries of the ZIP are the plugin's files). Verify the ZIP against the SHA-256 in the matching channel description before extracting it.
 
 ## Older versions
 

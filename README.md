@@ -15,9 +15,15 @@ has a small menu of its own (**F7**).
 
 With MXB-UI 1.2.31, open **Settings > Plugins > MXB Runtime Fixes > Stability** in the menu. The page shows the current private memory of MX Bikes, its recent change, and the number of active guards. Check failed or delegated modules here before assuming a guard is active.
 
-**Memory alerts** starts enabled. Turning it off leaves crash protection active. After two minutes on track, the plugin samples private memory every 30 seconds in a fixed 21-entry buffer. A rise of at least 10 MiB over ten minutes must span both halves and several increments. One large allocation alone cannot trigger the trend alert. A separate warning can appear when available system commit falls below both 256 MiB and 5% of the limit.
+**Memory alerts** starts enabled. Turning it off leaves crash protection active. After two minutes on track, the plugin samples private memory every 30 seconds in a fixed 21-entry buffer. A rise of at least 10 MiB over ten minutes must span both halves and several increments. Each five-minute half must gain at least 3 MiB. At least six intervals must gain 128 KiB or more each. A single step above half the total gain rules out a trend. A gap longer than 45 seconds resets the sample window. The next run starts a new warm-up. A separate warning can appear when available system commit falls below both 256 MiB and 5% of the limit.
 
-Alerts wait for a free menu or pit screen. **Later** pauses the alert for ten minutes. **OK** acknowledges this severity for the session. A trend alone cannot identify a faulty plugin. Save your progress and restart if system memory is low.
+Alerts wait for a free menu or pit screen. **Later** pauses alerts of the same or lower severity for ten minutes. **OK** acknowledges that severity for the current UI session. A low-memory alert can still follow a trend alert. **View details** shows memory and the active guard count. **Mute alerts** changes the saved preference. To turn alerts back on, enable **Memory alerts** on the Stability page. A trend alone cannot identify a faulty plugin. Save your progress and restart if system memory is low.
+
+The standalone F7 menu does not include this page. The guard count covers active crash modules, including startup patches. Failed modules and delegated protection are shown separately when present.
+
+### Failed self-checks
+
+An eligible performance module that fails a self-check in two completed sessions on the same game build and plugin version is switched off when the setting can be saved. A successful check clears the earlier failure. Crash guards are excluded. Restart after a failed check before trying to re-enable a module in settings.
 
 ## Only where it is needed
 
@@ -104,7 +110,7 @@ Update page: [UPDATES.md](UPDATES.md). Publishing: `tools\Publish-Update.ps1 -Ch
 `plugins\mxb_fixes\` (when the game folder is not writable - e.g. in `C:\Program Files` without administrator rights - `%LOCALAPPDATA%\MXBRuntimeFixes\` instead) holds the config (`mxb_fixes.ini`), the log (`mxb_fixes.log`, new at every game start), `loads.log`
 (one line per load: how long, the track and bike, what the fixes did; trimmed above 1 MB) and, with the stall profiler on, `stalls.log`
 (every hang with the game files that were open - **these can contain your Windows user name in their paths**; moved aside above 2 MB).
-**Config file** (`mxb_fixes.ini`; the settings page writes it, edit by hand only with the game closed): `[modules]` one `id=1|0` line per fix (the ids in the tables above; a missing line means the default), `[menu]` `hotkey` (F1 ... F24, default `F7`; only for the own menu without MXB-UI) and `hint` (1 = show the hint that the menu exists, 0 = no), `[anim_length]` `fps` (1 ... 240, default 30: the frame rate the menu animation is stepped at). `[verified]` (the game build a fix was checked against) and `[migrate]` (one-time changes, e.g. the gameplay fixes switched off once in 1.0.1 and the rider-position fix switched on once in 1.0.13) are kept by the plugin itself - leave them alone.
+**Config file** (`mxb_fixes.ini`; the settings page writes it, edit by hand only with the game closed): `[modules]` one `id=1|0` line per fix (the ids in the tables above; a missing line means the default), `[menu]` `hotkey` (F1 ... F24, default `F7`; only for the own menu without MXB-UI) and `hint` (1 = show the hint that the menu exists, 0 = no), `[anim_length]` `fps` (1 ... 240, default 30: the frame rate the menu animation is stepped at). `[ui]` holds `memory_alerts=1` by default. Set it to `0` to silence both memory alerts. Sampling continues while the MXB-UI integration is active. `[failed_check]` stores the build marker for failed self-checks. `[verified]` (the game build a fix was checked against) and `[migrate]` (one-time changes, e.g. the gameplay fixes switched off once in 1.0.1 and the rider-position fix switched on once in 1.0.13) are kept by the plugin itself - leave them alone.
 
 Nothing is sent anywhere. To uninstall, delete `mxb_fixes.dlo` (and a `mxb_fixes.dlo.old` an update may have left) and that folder - or use the uninstaller of the setup you installed it with: `Uninstall MXB Runtime Fixes.exe`, or `Uninstall MXB-UI.exe` (it asks whether MXB Runtime Fixes goes, too).
 
@@ -146,7 +152,7 @@ MX Bikes is made by PiBoSo. This project is not affiliated with PiBoSo.
 
 ### Switching from xAmped MXBFix
 
-On Steam build 6B09C7BA, MXBFix 0.1.8 reported four overlapping fixes inactive while Runtime Fixes skipped them. Cancelling a second offline load reproduced MXB-UI #45. Close the game first. The source installer (build.ps1 -Install) offers to rename the verified 0.1.8 file to mxbfix.dlo.disabled. A standalone .dlo update does not run this step. For an existing installation use PowerShell in this repository.
+On Steam build 6B09C7BA, MXBFix 0.1.8 reported four overlapping fixes inactive while Runtime Fixes skipped them. Cancelling a second offline load reproduced MXB-UI #45. Close the game first. The source installer (build.ps1 -Install) offers to rename the verified 0.1.8 file to mxbfix.dlo.disabled. Copying a .dlo by hand leaves MXBFix in place. MXB-UI 1.2.31 also offers a separate Windows confirmation after you choose **Restart now** and the game has exited. It uses the Windows display language. Choosing No or waiting 45 seconds keeps both plugins. An existing backup prevents the rename. For an existing installation use PowerShell in this repository.
 
 ```powershell
 .\tools\Switch-MxbFix.ps1 -Game 'C:\Program Files (x86)\Steam\steamapps\common\MX Bikes'
